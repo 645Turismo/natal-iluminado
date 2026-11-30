@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipboard · Saídas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Clipboard brand (guia de marca): moderno, de campo, usado no celular
+   IDEA: a prancheta do guia em versão digital: lista conferida linha a linha
+   PICTURE: o formulário e a lista de ônibus do dia, sem enfeite
+   COLOUR and TYPE: Lima #B8F23A sobre Grafite #0B0F0E, Carvão nos painéis, Âmbar = pendente, Coral = erro; Plus Jakarta Sans
+   LAYOUT: topo grafite com marca, dias e números; abaixo o modo ativo */
+:root{color-scheme:dark;--bg:#0B0F0E;--panel:#151B19;--panel2:#1E2623;--ink:#F2F5F3;--mut:rgba(242,245,243,.64);--lab:rgba(242,245,243,.54);--line:rgba(242,245,243,.12);--line2:rgba(242,245,243,.24);--lima:#B8F23A;--limaH:#D4FF70;--limaTx:#B8F23A;--amb:#FFB020;--coral:#FF7A63;--gr:#0B0F0E}
+:root[data-theme=light]{color-scheme:light;--bg:#F2F5F3;--panel:#FFFFFF;--panel2:#E6EBE8;--ink:#0B0F0E;--mut:rgba(11,15,14,.64);--lab:rgba(11,15,14,.58);--line:rgba(11,15,14,.12);--line2:rgba(11,15,14,.24);--limaTx:#3F6B00;--amb:#9A6200;--coral:#C2391F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.08;text-wrap:balance}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--mut)}
+.top{background:#0B0F0E;color:#F2F5F3;padding:18px max(5vw,16px) 22px;border-bottom:1px solid rgba(242,245,243,.12)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.04em}
+.brand svg{width:30px;height:30px;flex:none}
+.top h1{font-size:clamp(26px,4vw,38px);margin-top:18px}
+.top p{margin:6px 0 16px;color:rgba(242,245,243,.64)}
+.origs{display:flex;gap:4px;overflow-x:auto;margin:0 0 14px;border-bottom:1px solid rgba(242,245,243,.12)}
+.origs button{flex:1 1 auto;white-space:nowrap;border:0;border-bottom:3px solid transparent;background:none;color:rgba(242,245,243,.64);padding:10px 6px 9px;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:46px;cursor:pointer;margin-bottom:-1px}
+.origs button[aria-selected=true]{color:#F2F5F3;border-bottom-color:#B8F23A}
+.lock{position:fixed;inset:0;background:rgba(11,15,14,.92);display:grid;place-items:center;padding:20px;z-index:10}
+.lock form{background:#151B19;color:#F2F5F3;border-radius:20px;padding:24px;width:min(360px,100%);display:grid;gap:14px}
+.lock h2{font-size:22px;margin:0}
+.lock p{margin:0;color:rgba(242,245,243,.64);font-size:14px}
+.lock input{background:#0B0F0E;color:#F2F5F3;border-color:rgba(242,245,243,.24)}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.days button{flex:none;border:1px solid rgba(242,245,243,.24);background:#151B19;color:#F2F5F3;border-radius:999px;padding:10px 16px;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:44px;cursor:pointer}
+.days button[aria-pressed=true]{background:#B8F23A;color:#0B0F0E;border-color:#B8F23A}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.figs div{background:#151B19;border-radius:16px;padding:12px 14px}
+.figs b{display:block;font-weight:800;font-size:clamp(26px,4vw,36px);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#B8F23A}
+.figs span{font-size:13px;color:rgba(242,245,243,.64)}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:18px max(5vw,16px) 0;max-width:1240px}
+.mode{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.mode button{border:0;background:transparent;color:var(--ink);font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:42px;padding:0 22px;border-radius:999px;cursor:pointer}
+.mode button[aria-pressed=true]{background:var(--panel2);color:var(--limaTx)}
+.save{font-size:13px;color:var(--mut)}
+.save.on::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amb);margin-right:6px}
+.save.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lima);margin-right:6px}
+main{padding:18px max(5vw,16px) 56px;max-width:1240px}
+.split{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--lab)}
+input,select{font:500 16px "Plus Jakarta Sans",system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.go{background:var(--lima);color:#0B0F0E;border:0;border-radius:999px;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:50px;cursor:pointer;padding:0 24px}
+.go:hover:not(:disabled){background:var(--limaH)}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.add{border:1px dashed var(--line2);background:none;color:var(--ink);border-radius:999px;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:44px;cursor:pointer}
+.msg{font-size:14px;min-height:1.5em}.msg.err{color:var(--coral)}.msg.ok{color:var(--limaTx)}
+.hint{font-size:13px;color:var(--mut);margin:0}
+#entries{display:grid;gap:14px}
+.ent{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.ent header{display:flex;justify-content:space-between;align-items:center;font-weight:800;letter-spacing:-.03em}
+.ent header button{border:0;background:none;color:var(--coral);font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;min-height:40px;padding:0 8px;cursor:pointer}
+h2{font-size:22px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ghost{font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border-radius:16px;overflow:hidden}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--lab);font-weight:600;border-bottom:1px solid var(--line);padding:12px 8px}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pend,.done{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pend{color:var(--amb);background:rgba(255,176,32,.16)}
+.done{color:#0B0F0E;background:var(--lima)}
+.empty{padding:24px;border:1px solid var(--line);border-radius:16px;color:var(--mut);background:var(--panel)}
+.ret td input{min-height:40px;padding:8px 10px}
+.ret .hr{display:flex;gap:6px;align-items:center}
+.ret .hr input{width:7.5em}
+.ret .now{border:1px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:999px;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.ret .pax{width:6em}
+.ret tr.ready td:first-child{box-shadow:inset 3px 0 0 var(--lima)}
+.retfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:8em;text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--lab);font-size:12px}.stack td:empty{display:none}.ret .pax{width:100%}.ret tr.ready td:first-child{box-shadow:none}.ret tr.ready{box-shadow:inset 3px 0 0 var(--lima)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="19" fill="#B8F23A"/><rect x="23" y="9" width="18" height="6" rx="3" fill="#86B81C"/><path d="M19 35 L28 44 L45 26" fill="none" stroke="#0B0F0E" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="26" r="7" fill="#0B0F0E" stroke="#B8F23A" stroke-width="3"/></svg>Clipboard</div>
+  <h1>Natal Iluminado</h1>
+  <p>Saídas e retornos lançados aqui vão para a planilha CONTROLE SAIDA.</p>
+  <div class="origs" id="origs" role="tablist" aria-label="Local de saída"></div>
+  <div class="days" id="days" role="group" aria-label="Dia da operação"></div>
+  <div class="figs">
+    <div><b id="fBus">–</b><span>ônibus que saíram</span></div>
+    <div><b id="fIda">–</b><span>pax na ida</span></div>
+    <div><b id="fVolta">–</b><span>pax no retorno</span></div>
+  </div>
+</header>
+<div class="bar">
+  <div class="mode" role="group" aria-label="Tipo de lançamento">
+    <button type="button" id="mSaida" aria-pressed="true">Saída</button>
+    <button type="button" id="mRet" aria-pressed="false">Retorno</button>
+  </div>
+  <span class="save" id="saveSt" role="status"></span>
+</div>
+<main>
+  <div class="split" id="vSaida">
+    <section>
+      <form id="fSaida" autocomplete="off">
+        <p class="hint" id="slotHint"></p>
+        <div id="entries"></div>
+        <button type="button" class="add" id="addE">+ Mais um ônibus</button>
+        <button class="go" id="bSaida">Lançar saída</button>
+        <div class="msg" id="msgS" role="status"></div>
+      </form>
+    </section>
+    <section>
+      <h2><span id="boardT">Ônibus do dia</span><button type="button" class="ghost" id="reload">Atualizar</button></h2>
+      <div id="board"><div class="empty">Carregando a planilha…</div></div>
+    </section>
+  </div>
+  <section id="vRet" hidden>
+    <h2><span id="retT">Retornos</span><button type="button" class="ghost" id="reload2">Atualizar</button></h2>
+    <p class="hint" style="margin-bottom:12px">Preencha a hora e o pax de retorno. O que você digitar fica salvo aqui até ser enviado para a planilha.</p>
+    <div id="retList"><div class="empty">Carregando a planilha…</div></div>
+    <div class="retfoot"><button type="button" class="go" id="bRet" disabled>Enviar retornos</button><div class="msg" id="msgR" role="status"></div></div>
+  </section>
+</main>
+<div class="lock" id="lock" hidden>
+  <form id="fPin" autocomplete="off">
+    <h2>Código de acesso</h2>
+    <p>Digite o código que a coordenação passou para a equipe. Ele fica salvo neste celular.</p>
+    <input id="pin" type="password" inputmode="numeric" aria-label="Código de acesso" required>
+    <button class="go">Entrar</button>
+    <div class="msg err" id="msgP" role="status"></div>
+  </form>
+</div>
+<script>
+{
+/* Endereço do backend (Apps Script publicado como App da Web). Veja backend/IMPLANTAR.md. */
+const API_URL=window.CS_API_URL||"";
+const SHEET="1KEvd8ijOcpaL0L9FOM7SkhurquULVKZr_CmYVl5VXDY";
+const DAYS=["28/11","29/11","05/12","06/12","12/12","13/12","19/12","20/12"];
+const ORIGS=[{k:"INT",nome:"Interlagos",pre:""},{k:"PI",nome:"Parada Inglesa",pre:"PI "},{k:"VM",nome:"Vila Matilde",pre:"VM "}];
+const FIRST=4,LAST=35;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const blank=v=>v==null||String(v).trim()===""||String(v).trim()==="-";
+const num=v=>{const n=parseInt(String(v??"").replace(/\D/g,""),10);return isNaN(n)?0:n};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let be=null,day=pickDay(),org=ORIGS.find(o=>o.k===ls.get("cs-org"))||ORIGS[0],rows=[],retMode=false;
+let draft={saidas:[],ret:{}},saveT=null,dirty=false,saving=false;
+
+function pickDay(){
+  const t=new Date(),k=String(t.getDate()).padStart(2,"0")+"/"+String(t.getMonth()+1).padStart(2,"0");
+  if(DAYS.includes(k))return k;
+  const s=ls.get("cs-day");if(DAYS.includes(s))return s;
+  return DAYS.find(d=>{const[a,b]=d.split("/");return new Date(2026,b-1,a)>=new Date(t.getFullYear(),t.getMonth(),t.getDate())})||DAYS[DAYS.length-1];
+}
+const tab=()=>org.pre+day;
+/* Interlagos mantém a chave antiga para não perder rascunhos já salvos. */
+const dkey=()=>"rascunhos/"+(org.k==="INT"?"":org.k+"-")+day.replace("/","-");
+const used=r=>!blank(r.pref)||!blank(r.guia)||!blank(r.mot)||!blank(r.pax);
+const toRows=v=>{const out=[];for(let i=0;i<=LAST-FIRST;i++){const r=(v||[])[i]||[];out.push({row:FIRST+i,n:r[0]||String(i+1),pref:r[1]||"",art:r[2]||"",mot:r[3]||"",guia:r[4]||"",pax:r[5]||"",pe:r[6]||"",pcd:r[7]||"",hs:r[8]||"",hr:r[9]||"",pr:r[10]||"",obs:r[11]||""})}return out};
+
+/* ================= backends =================
+   Cada backend oferece: ler(), saida(lista), retorno(lista), rascunho.watch(cb), rascunho.save(corpo).
+   saida devolve {feitas:[{id,n}], repetidas:[{id,n}], erro?}; retorno devolve {feitos:[{row,n}], erro?}. */
+
+/* --- 1. Dentro do Claude: conector Google Sheets + banco do artefato --- */
+function claudeBackend(mcp,db){
+  const call=async(tool,input)=>{const r=await mcp.callTool("Google Sheets",tool,input);const p=r&&r.payload;return p&&p.content?p.content:p};
+  let unsub=null;
+  return {
+    async ler(){const p=await call("get_values",{spreadsheetId:SHEET,range:`'${tab()}'!A${FIRST}:L${LAST}`});return toRows(p&&p.values)},
+    async saida(lista){
+      const atual=await this.ler(),free=atual.filter(r=>!used(r));
+      if(free.length<lista.length)return{feitas:[],repetidas:[],erro:`Só há ${free.length} linha(s) livre(s) nesta aba.`};
+      const feitas=[];
+      try{for(const [i,x] of lista.entries()){const r=free[i];
+        await call("update_values",{spreadsheetId:SHEET,range:`'${tab()}'!B${r.row}:L${r.row}`,values:[[+x.pref,x.art||"N",x.mot.trim(),x.guia.trim(),+x.pax||0,+x.pe||0,+x.pcd||0,x.hora,null,null,(x.obs||"").trim()]]});
+        feitas.push({id:x.id,n:r.n})}}
+      catch(e){return{feitas,repetidas:[],erro:e.message||e.code||String(e)}}
+      return{feitas,repetidas:[]};
+    },
+    async retorno(lista){const feitos=[];
+      try{for(const x of lista){await call("update_values",{spreadsheetId:SHEET,range:`'${tab()}'!J${x.row}:K${x.row}`,values:[[x.hr,+x.pax||0]]});feitos.push({row:x.row,n:x.n})}}
+      catch(e){return{feitos,erro:e.message||e.code||String(e)}}
+      return{feitos};
+    },
+    rascunho:{
+      watch(cb){
+        if(unsub){unsub();unsub=null}
+        if(!db){let d=null;try{d=JSON.parse(ls.get("cs-"+dkey())||"null")}catch(e){}cb(d,true);return}
+        let first=true;const timer=setTimeout(()=>{if(first){first=false;cb(null,true);setSave("Rascunho indisponível no momento")}},10000);
+        unsub=db.doc(dkey()).onSnapshot(s=>{if(s.metadata.hasPendingWrites)return;const f=first;if(first){first=false;clearTimeout(timer)}cb(s.exists?s.data():null,f)},
+          ()=>{clearTimeout(timer);if(first){first=false;cb(null,true)}setSave("Rascunho indisponível no momento")});
+      },
+      async save(body){if(db)await db.doc(dkey()).set(body);else ls.set("cs-"+dkey(),JSON.stringify(body))}
+    }
+  };
+}
+
+/* --- 2. Fora do Claude (GitHub Pages / clipboard.app.br): backend Apps Script --- */
+function apiBackend(){
+  let poll=null,ver=0;
+  async function post(acao,dados){
+    const pin=ls.get("cs-pin");if(!pin){askPin();throw new Error("Informe o código de acesso.")}
+    let r;
+    try{r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pin,acao,origem:org.k,dia:day,...dados})})}
+    catch(e){throw new Error("Sem conexão com o servidor. Confira a internet e tente de novo.")}
+    let j;try{j=await r.json()}catch(e){throw new Error("Resposta inválida do servidor ("+r.status+").")}
+    if(j.codigo==="pin"){ls.del("cs-pin");askPin(j.erro)}
+    return j;
+  }
+  const must=j=>{if(!j.ok)throw new Error(j.erro||"Erro no servidor.");return j};
+  return {
+    async ler(){return toRows(must(await post("ler")).linhas)},
+    async saida(lista){const j=await post("saida",{saidas:lista});return{feitas:j.feitas||[],repetidas:j.repetidas||[],erro:j.ok?null:j.erro}},
+    async retorno(lista){const j=await post("retorno",{retornos:lista.map(x=>({row:x.row,hr:x.hr,pax:x.pax}))});return{feitos:j.feitos||[],erro:j.ok?null:j.erro}},
+    rascunho:{
+      watch(cb){
+        clearInterval(poll);const v=++ver;let first=true;
+        const get=async()=>{try{const j=must(await post("rascunho_ler"));if(v!==ver)return;const f=first;first=false;cb(j.rascunho,f)}
+          catch(e){if(v!==ver)return;if(first){first=false;cb(null,true)}setSave("Rascunho indisponível: "+e.message)}};
+        get();poll=setInterval(()=>{if(!document.hidden)get()},20000);
+      },
+      async save(body){must(await post("rascunho_salvar",{rascunho:body}))}
+    }
+  };
+}
+
+/* ---------- código de acesso (só no modo servidor) ---------- */
+function askPin(msg){$("lock").hidden=false;$("msgP").textContent=msg||"";setTimeout(()=>$("pin").focus(),30)}
+$("fPin").addEventListener("submit",e=>{e.preventDefault();const v=$("pin").value.trim();if(!v)return;ls.set("cs-pin",v);$("pin").value="";$("lock").hidden=true;reloadAll()});
+
+/* ---------- rascunho (fica salvo até subir) ---------- */
+function setSave(t,on){const s=$("saveSt");s.textContent=t;s.className="save"+(on?(pendingCount()?" on":" ok"):"")}
+function scheduleSave(){dirty=true;setSave("Salvando rascunho…");clearTimeout(saveT);saveT=setTimeout(saveDraft,600)}
+async function saveDraft(){
+  if(!be)return;
+  if(saving){scheduleSave();return}
+  saving=true;const body={saidas:draft.saidas,ret:draft.ret,at:Date.now()};
+  try{await be.rascunho.save(body);dirty=false;setSave(pendingCount()?`Rascunho salvo · ${pendingCount()} pendente(s) de envio`:"Tudo enviado",true)}
+  catch(e){setSave("Não consegui salvar o rascunho: "+(e.message||e.code||e))}
+  saving=false;
+}
+function pendingCount(){
+  const s=draft.saidas.filter(x=>!blank(x.pref)||!blank(x.guia)||!blank(x.mot)).length;
+  const r=Object.values(draft.ret).filter(x=>!blank(x.hr)||!blank(x.pax)).length;
+  return s+r;
+}
+function applyDraft(d){
+  draft={saidas:Array.isArray(d?.saidas)?d.saidas.map(x=>({...x})):[],ret:d?.ret&&typeof d.ret==="object"?JSON.parse(JSON.stringify(d.ret)):{}};
+  if(!draft.saidas.length)draft.saidas.push(blankEntry());
+  renderEntries();renderRet();
+  setSave(pendingCount()?`Rascunho salvo · ${pendingCount()} pendente(s) de envio`:"",!!pendingCount());
+}
+function watchDraft(){
+  be.rascunho.watch((d,first)=>{
+    if(dirty||saving)return;
+    const focused=document.activeElement&&document.activeElement.closest("#entries,#retList");
+    if(!first&&focused)return;
+    applyDraft(d);
+  });
+}
+
+/* ---------- origem, dia e modo ---------- */
+function renderOrigs(){$("origs").innerHTML=ORIGS.map(o=>`<button type="button" role="tab" data-o="${o.k}" aria-selected="${o.k===org.k}">${o.nome}</button>`).join("")}
+function renderDays(){$("days").innerHTML=DAYS.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===day}">${d}</button>`).join("")}
+async function flush(){if(dirty){clearTimeout(saveT);await saveDraft()}}
+$("origs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.dataset.o===org.k)return;
+  await flush();org=ORIGS.find(o=>o.k===b.dataset.o);ls.set("cs-org",org.k);renderOrigs();reloadAll()});
+$("days").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.dataset.d===day)return;
+  await flush();day=b.dataset.d;ls.set("cs-day",day);renderDays();reloadAll()});
+function setMode(ret){retMode=ret;$("mSaida").setAttribute("aria-pressed",!ret);$("mRet").setAttribute("aria-pressed",ret);$("vSaida").hidden=ret;$("vRet").hidden=!ret}
+$("mSaida").onclick=()=>setMode(false);$("mRet").onclick=()=>setMode(true);
+function reloadAll(){if(!be)return;rows=[];const m='<div class="empty">Carregando a planilha…</div>';$("board").innerHTML=m;$("retList").innerHTML=m;watchDraft();load()}
+
+/* ---------- planilha ---------- */
+async function load(){
+  const lbl=`${org.nome} · ${day}`;
+  $("boardT").textContent="Ônibus do dia · "+lbl;$("retT").textContent="Retornos · "+lbl;
+  const o=org.k,d=day;
+  try{
+    const r=await be.ler();if(o!==org.k||d!==day)return;rows=r;
+    let changed=false;for(const x of rows)if(!blank(x.hr)&&draft.ret[x.row]){delete draft.ret[x.row];changed=true}
+    if(changed)scheduleSave();
+    renderBoard();renderRet();
+  }catch(e){if(o!==org.k||d!==day)return;const m=`<div class="empty">Não consegui ler a aba ${esc(tab())}: ${esc(e.message||e.code||e)}</div>`;$("board").innerHTML=m;$("retList").innerHTML=m}
+}
+function renderBoard(){
+  const u=rows.filter(used);
+  $("fBus").textContent=u.length;
+  $("fIda").textContent=u.reduce((s,r)=>s+num(r.pax)+num(r.pe)+num(r.pcd),0);
+  $("fVolta").textContent=u.reduce((s,r)=>s+num(r.pr),0);
+  const free=rows.filter(r=>!used(r));
+  $("slotHint").textContent=free.length?`A próxima saída vai para a linha Nº ${free[0].n} da aba ${tab()} (${free.length} linhas livres).`:`A aba ${tab()} está cheia.`;
+  if(!u.length){$("board").innerHTML='<div class="empty">Nenhum ônibus lançado neste dia ainda.</div>';return}
+  $("board").innerHTML=`<table class="stack"><thead><tr><th class="n">Nº</th><th>Prefixo</th><th>Guia</th><th>Motorista</th><th class="n">Saída</th><th class="n">Pax</th><th class="n">Retorno</th><th class="n">Pax ret.</th></tr></thead><tbody>${u.map(r=>`<tr><td class="n">${esc(r.n)}</td><td class="mono">${esc(r.pref)}</td><td>${esc(r.guia)}</td><td>${esc(r.mot)}</td><td class="n">${esc(r.hs)}</td><td class="n">${esc(r.pax)}</td><td class="n">${blank(r.hr)?'<span class="pend">aguardando</span>':esc(r.hr)}</td><td class="n">${blank(r.hr)?"":esc(r.pr)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ---------- saídas (várias por vez) ---------- */
+const blankEntry=()=>{const l=draft.saidas[draft.saidas.length-1];return{id:uid(),pref:"",art:"N",mot:"",guia:"",pax:"0",pe:"0",pcd:"0",hora:l?.hora||now(),obs:""}};
+const F=[["pref","Prefixo",'inputmode="numeric" maxlength="5" placeholder="68597"'],["mot","Motorista",""],["guia","Guia",""],["pax","Pax sentado",'type="number" min="0" inputmode="numeric"'],["pe","Pax em pé",'type="number" min="0" inputmode="numeric"'],["pcd","PCD",'type="number" min="0" inputmode="numeric"'],["hora","Hora da saída",'type="time"'],["obs","Observação",""]];
+const inp=(e,k)=>{const f=F.find(x=>x[0]===k);return `<label>${f[1]}<input data-k="${k}" ${f[2]} value="${esc(e[k])}"></label>`};
+function renderEntries(){
+  const n=draft.saidas.length;
+  $("entries").innerHTML=draft.saidas.map((e,i)=>`<div class="ent" data-id="${esc(e.id)}"><header><span>Ônibus ${i+1}</span><button type="button" class="rm" ${n<2?"hidden":""}>Remover</button></header>
+<div class="row2">${inp(e,"pref")}<label>Articulado<select data-k="art"><option ${e.art!=="S"?"selected":""}>N</option><option ${e.art==="S"?"selected":""}>S</option></select></label></div>
+${inp(e,"mot")}${inp(e,"guia")}<div class="row">${inp(e,"pax")}${inp(e,"pe")}${inp(e,"pcd")}</div><div class="row2">${inp(e,"hora")}${inp(e,"obs")}</div></div>`).join("");
+  $("bSaida").textContent=n>1?`Lançar ${n} saídas`:"Lançar saída";
+}
+$("entries").addEventListener("input",e=>{const t=e.target.closest("[data-k]");if(!t)return;const id=t.closest(".ent").dataset.id;const x=draft.saidas.find(s=>s.id===id);if(x){x[t.dataset.k]=t.value;scheduleSave()}});
+$("entries").addEventListener("click",e=>{const b=e.target.closest(".rm");if(!b)return;const id=b.closest(".ent").dataset.id;draft.saidas=draft.saidas.filter(s=>s.id!==id);renderEntries();scheduleSave()});
+$("addE").onclick=()=>{draft.saidas.push(blankEntry());renderEntries();scheduleSave();const l=[...document.querySelectorAll(".ent [data-k=pref]")].pop();l&&l.focus()};
+
+function say(id,t,ok){const m=$(id);m.textContent=t;m.className="msg "+(ok?"ok":"err")}
+$("fSaida").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!be)return say("msgS","Sem conexão com a planilha.");
+  const es=draft.saidas.map(x=>({...x,pref:String(x.pref).trim()}));
+  for(const [i,x] of es.entries()){
+    if(!/^\d{5}$/.test(x.pref))return say("msgS",`Ônibus ${i+1}: o prefixo precisa ter 5 dígitos.`);
+    if(blank(x.mot)||blank(x.guia))return say("msgS",`Ônibus ${i+1}: preencha motorista e guia.`);
+    if(blank(x.hora))return say("msgS",`Ônibus ${i+1}: preencha a hora da saída.`);
+  }
+  $("bSaida").disabled=true;say("msgS","Enviando para a planilha…",true);
+  let res;
+  try{res=await be.saida(es)}catch(err){res={feitas:[],repetidas:[],erro:err.message||String(err)}}
+  const ok=[...res.feitas,...res.repetidas],ids=new Set(ok.map(x=>x.id));
+  draft.saidas=draft.saidas.filter(s=>!ids.has(s.id));
+  const parts=[];
+  if(res.feitas.length)parts.push(res.feitas.length>1?`${res.feitas.length} saídas enviadas (linhas Nº ${res.feitas.map(x=>x.n).join(", ")}).`:`Saída enviada para a linha Nº ${res.feitas[0].n}.`);
+  if(res.repetidas.length)parts.push(`Já estava na planilha: Nº ${res.repetidas.map(x=>x.n).join(", ")}.`);
+  if(res.erro)say("msgS",parts.join(" ")+(draft.saidas.length?" O restante ficou salvo no rascunho. ":" ")+"Erro: "+res.erro);
+  else say("msgS",parts.join(" "),true);
+  if(!draft.saidas.length)draft.saidas.push(blankEntry());
+  renderEntries();scheduleSave();await load();$("bSaida").disabled=false;
+});
+
+/* ---------- retornos: todas as saídas, só hora e pax ---------- */
+function renderRet(){
+  const u=rows.filter(used);
+  if(!rows.length)return;
+  if(!u.length){$("retList").innerHTML='<div class="empty">Nenhuma saída lançada neste dia ainda.</div>';updRetBtn();return}
+  $("retList").innerHTML=`<table class="stack ret"><thead><tr><th class="n">Nº</th><th>Prefixo</th><th>Guia</th><th class="n">Saída</th><th class="n">Pax ida</th><th>Hora retorno</th><th>Pax retorno</th></tr></thead><tbody>${u.map(r=>{
+    const d=draft.ret[r.row]||{},sent=!blank(r.hr);
+    const ready=!sent&&!blank(d.hr)&&!blank(d.pax);
+    return `<tr data-r="${r.row}" class="${ready?"ready":""}"><td class="n">${esc(r.n)}</td><td class="mono">${esc(r.pref)}</td><td>${esc(r.guia)}</td><td class="n">${esc(r.hs)}</td><td class="n">${esc(r.pax)}</td>${sent
+      ?`<td>${esc(r.hr)} <span class="done">enviado</span></td><td class="n">${esc(r.pr)}</td>`
+      :`<td><div class="hr"><input type="time" data-f="hr" value="${esc(d.hr||"")}" aria-label="Hora do retorno"><button type="button" class="now">Agora</button></div></td><td><input class="pax" type="number" min="0" inputmode="numeric" data-f="pax" value="${esc(d.pax??"")}" aria-label="Pax retorno"></td>`}</tr>`}).join("")}</tbody></table>`;
+  updRetBtn();
+}
+function readyRows(){return rows.filter(r=>used(r)&&blank(r.hr)).filter(r=>{const d=draft.ret[r.row];return d&&!blank(d.hr)&&!blank(d.pax)})}
+function updRetBtn(){const n=readyRows().length;$("bRet").disabled=!n;$("bRet").textContent=n?`Enviar ${n} retorno${n>1?"s":""}`:"Enviar retornos"}
+function setRet(tr,f,v){const row=tr.dataset.r;draft.ret[row]={...(draft.ret[row]||{}),[f]:v};const d=draft.ret[row];tr.classList.toggle("ready",!blank(d.hr)&&!blank(d.pax));updRetBtn();scheduleSave()}
+$("retList").addEventListener("input",e=>{const t=e.target.closest("[data-f]");if(t)setRet(t.closest("tr"),t.dataset.f,t.value)});
+$("retList").addEventListener("click",e=>{const b=e.target.closest(".now");if(!b)return;const tr=b.closest("tr"),i=tr.querySelector("[data-f=hr]");i.value=now();setRet(tr,"hr",i.value);tr.querySelector("[data-f=pax]").focus()});
+$("bRet").onclick=async()=>{
+  const list=readyRows().map(r=>({row:r.row,n:r.n,hr:draft.ret[r.row].hr,pax:draft.ret[r.row].pax}));if(!list.length)return;
+  $("bRet").disabled=true;say("msgR","Enviando para a planilha…",true);
+  let res;try{res=await be.retorno(list)}catch(err){res={feitos:[],erro:err.message||String(err)}}
+  for(const x of res.feitos)delete draft.ret[x.row];
+  const ns=res.feitos.map(x=>x.n);
+  if(res.erro)say("msgR",(ns.length?`Enviados: Nº ${ns.join(", ")}. `:"")+"O restante ficou salvo no rascunho. Erro: "+res.erro);
+  else say("msgR",ns.length>1?`${ns.length} retornos enviados (Nº ${ns.join(", ")}).`:ns.length?`Retorno do Nº ${ns[0]} enviado.`:"Esses retornos já estavam na planilha.",true);
+  scheduleSave();await load();
+};
+$("reload").onclick=load;$("reload2").onclick=load;
+
+/* ---------- início ---------- */
+renderOrigs();renderDays();setMode(false);applyDraft(null);
+const noBackend=t=>{const m=`<div class="empty">${t}</div>`;$("board").innerHTML=m;$("retList").innerHTML=m};
+if(window.claude?.use){
+  Promise.all([window.claude.use("mcp"),window.claude.use("db")]).then(([m,d])=>{
+    if(!m){be=claudeBackend(null,d);watchDraft();return noBackend("Esta página precisa do conector Google Sheets. Abra pelo Claude com o conector ligado.")}
+    be=claudeBackend(m,d);watchDraft();load();
+  });
+}else if(API_URL){
+  be=apiBackend();
+  if(!ls.get("cs-pin")){askPin();noBackend("Informe o código de acesso para carregar a planilha.")}
+  else reloadAll();
+}else noBackend("O endereço do servidor ainda não foi configurado nesta página.");
+}
+</script>
+</body>
+</html>
