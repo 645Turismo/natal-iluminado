@@ -14,6 +14,11 @@
 var DIAS = ["28/11", "29/11", "05/12", "06/12", "12/12", "13/12", "19/12", "20/12"];
 var ORIGENS = { INT: "", PI: "PI ", VM: "VM " }; // prefixo do nome da aba
 var PRIMEIRA = 4, ULTIMA = 35;                   // linhas dos ônibus (Nº 1 a 32)
+var PLANILHA_ID = "1KEvd8ijOcpaL0L9FOM7SkhurquULVKZr_CmYVl5VXDY";
+
+function planilha_() {
+  return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(PLANILHA_ID);
+}
 
 function doGet() {
   return json_({ ok: true, servico: "natal-iluminado", hora: new Date().toISOString() });
@@ -48,7 +53,7 @@ function doPost(e) {
 
 function aba_(req) {
   var nome = ORIGENS[req.origem] + req.dia;
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nome);
+  var sh = planilha_().getSheetByName(nome);
   if (!sh) throw new Error("A aba " + nome + " não existe na planilha.");
   return sh;
 }

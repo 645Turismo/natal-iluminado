@@ -2,8 +2,8 @@
 
 O backend é um Google Apps Script ligado à planilha **CONTROLE SAIDA – Natal Iluminado**. Ele roda com a sua conta Google, então a equipe não precisa ter acesso à planilha: só o código de acesso (PIN).
 
-1. Abra a planilha no Google Sheets, na conta dona da planilha.
-2. Vá em **Extensões > Apps Script**.
+1. Abra https://script.google.com na conta dona da planilha e crie um projeto (ou use Extensões > Apps Script na planilha).
+2. O código abre a planilha pelo ID (PLANILHA_ID), então funciona como projeto separado.
 3. Apague o que estiver em `Código.gs` e cole todo o conteúdo de [`Code.gs`](Code.gs).
 4. Na engrenagem **Configurações do projeto**, em **Propriedades do script**, adicione:
    - Propriedade `PIN`, valor: o código que a equipe vai digitar (ex.: 6 dígitos). Não use uma senha sua.
