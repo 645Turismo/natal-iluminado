@@ -5,7 +5,8 @@
  * (Extensões > Apps Script) e é publicado como "App da Web".
  * A página (GitHub Pages / clipboard.app.br) chama este endereço com POST.
  *
- * Acesso aberto: quem tem o link da página lê e grava (sem código de acesso).
+ * Propriedade do script obrigatória:
+ *   PIN  → código de acesso que a equipe digita na página.
  *
  * Veja backend/IMPLANTAR.md.
  */
@@ -26,6 +27,10 @@ function doGet() {
 function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, erro: "Pedido inválido." }); }
+
+  var pin = PropertiesService.getScriptProperties().getProperty("PIN");
+  if (!pin) return json_({ ok: false, erro: "O backend ainda não tem PIN configurado." });
+  if (String(req.pin || "") !== String(pin)) return json_({ ok: false, codigo: "pin", erro: "Código de acesso incorreto." });
 
   if (!(req.origem in ORIGENS)) return json_({ ok: false, erro: "Origem desconhecida." });
   if (DIAS.indexOf(req.dia) < 0) return json_({ ok: false, erro: "Dia fora da operação." });
