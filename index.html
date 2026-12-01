@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -52,6 +52,13 @@ main{padding:18px max(5vw,16px) 56px;max-width:1240px}
 .split{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
 [hidden]{display:none!important}
+body.resumo .days,body.resumo .mode{display:none}
+#resBox{display:grid;gap:10px}
+#resBox h3{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:18px 0 4px}
+#resBox h3 .hint{display:inline;font-weight:500;margin-left:6px}
+table.res tr.tot td{font-weight:800;color:var(--limaTx)}
+table.res td,table.res th{white-space:nowrap}
+@media(max-width:600px){table.res{font-size:13px}table.res td,table.res th{padding:9px 6px}}
 form{display:grid;gap:12px}
 label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--lab)}
 input,select{font:500 16px "Plus Jakarta Sans",system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
@@ -126,6 +133,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <div id="board"><div class="empty">Carregando a planilha…</div></div>
     </section>
   </div>
+  <section id="vRes" hidden>
+    <h2><span>Resumo da operação</span><button type="button" class="ghost" id="reload3">Atualizar</button></h2>
+    <div id="resBox"></div>
+  </section>
   <section id="vRet" hidden>
     <h2><span id="retT">Retornos</span><button type="button" class="ghost" id="reload2">Atualizar</button></h2>
     <p class="hint" style="margin-bottom:12px">Preencha a hora e o pax de retorno. O que você digitar fica salvo aqui até ser enviado para a planilha.</p>
@@ -158,7 +169,7 @@ const blank=v=>v==null||String(v).trim()===""||String(v).trim()==="-";
 const num=v=>{const n=parseInt(String(v??"").replace(/\D/g,""),10);return isNaN(n)?0:n};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-let be=null,day=pickDay(),org=ORIGS.find(o=>o.k===ls.get("cs-org"))||ORIGS[0],rows=[],retMode=false;
+let be=null,day=pickDay(),org=ORIGS.find(o=>o.k===ls.get("cs-org"))||ORIGS[0],rows=[],retMode=false,resumo=ls.get("cs-org")==="RES";
 let draft={saidas:[],ret:{}},saveT=null,dirty=false,saving=false;
 
 function pickDay(){
@@ -170,7 +181,8 @@ function pickDay(){
 const tab=()=>org.pre+day;
 /* Interlagos mantém a chave antiga para não perder rascunhos já salvos. */
 const dkey=()=>"rascunhos/"+(org.k==="INT"?"":org.k+"-")+day.replace("/","-");
-const used=r=>!blank(r.pref)||!blank(r.guia)||!blank(r.mot)||!blank(r.pax);
+const used=r=>!blank(r.pref)||!blank(r.guia)||!blank(r.mot)||!blank(r.pax)||!blank(r.hs);
+const stats=rs=>{const u=rs.filter(used);return{saidas:u.length,ida:u.reduce((s,r)=>s+num(r.pax)+num(r.pe)+num(r.pcd),0),ret:u.reduce((s,r)=>s+num(r.pr),0),aguard:u.filter(r=>blank(r.hr)).length}};
 const toRows=v=>{const out=[];for(let i=0;i<=LAST-FIRST;i++){const r=(v||[])[i]||[];out.push({row:FIRST+i,n:r[0]||String(i+1),pref:r[1]||"",art:r[2]||"",mot:r[3]||"",guia:r[4]||"",pax:r[5]||"",pe:r[6]||"",pcd:r[7]||"",hs:r[8]||"",hr:r[9]||"",pr:r[10]||"",obs:r[11]||""})}return out};
 
 /* ================= backends =================
@@ -183,6 +195,7 @@ function claudeBackend(mcp,db){
   let unsub=null;
   return {
     async ler(){const p=await call("get_values",{spreadsheetId:SHEET,range:`'${tab()}'!A${FIRST}:L${LAST}`});return toRows(p&&p.values)},
+    async resumo(){const out={};for(const o of ORIGS)for(const d of DAYS){const p=await call("get_values",{spreadsheetId:SHEET,range:`'${o.pre+d}'!A${FIRST}:L${LAST}`});out[o.k+"|"+d]=toRows(p&&p.values)}return out},
     async saida(lista){
       const atual=await this.ler(),free=atual.filter(r=>!used(r));
       if(free.length<lista.length)return{feitas:[],repetidas:[],erro:`Só há ${free.length} linha(s) livre(s) nesta aba.`};
@@ -226,6 +239,7 @@ function apiBackend(){
   const must=j=>{if(!j.ok)throw new Error(j.erro||"Erro no servidor.");return j};
   return {
     async ler(){return toRows(must(await post("ler")).linhas)},
+    async resumo(){const a=must(await post("resumo")).abas||{},out={};for(const k in a)out[k]=toRows(a[k]);return out},
     async saida(lista){const j=await post("saida",{saidas:lista});return{feitas:j.feitas||[],repetidas:j.repetidas||[],erro:j.ok?null:j.erro}},
     async retorno(lista){const j=await post("retorno",{retornos:lista.map(x=>({row:x.row,hr:x.hr,pax:x.pax}))});return{feitos:j.feitos||[],erro:j.ok?null:j.erro}},
     rascunho:{
@@ -284,16 +298,20 @@ function watchDraft(){
 }
 
 /* ---------- origem, dia e modo ---------- */
-function renderOrigs(){$("origs").innerHTML=ORIGS.map(o=>`<button type="button" role="tab" data-o="${o.k}" aria-selected="${o.k===org.k}">${o.nome}</button>`).join("")}
+function renderOrigs(){$("origs").innerHTML=ORIGS.map(o=>`<button type="button" role="tab" data-o="${o.k}" aria-selected="${!resumo&&o.k===org.k}">${o.nome}</button>`).join("")+`<button type="button" role="tab" data-o="RES" aria-selected="${resumo}">Resumo</button>`}
 function renderDays(){$("days").innerHTML=DAYS.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===day}">${d}</button>`).join("")}
 async function flush(){if(dirty){clearTimeout(saveT);await saveDraft()}}
-$("origs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.dataset.o===org.k)return;
-  await flush();org=ORIGS.find(o=>o.k===b.dataset.o);ls.set("cs-org",org.k);renderOrigs();reloadAll()});
+$("origs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.o;
+  if(k==="RES"?resumo:(!resumo&&k===org.k))return;
+  await flush();resumo=k==="RES";if(!resumo)org=ORIGS.find(o=>o.k===k);ls.set("cs-org",resumo?"RES":org.k);renderOrigs();reloadAll()});
 $("days").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.dataset.d===day)return;
   await flush();day=b.dataset.d;ls.set("cs-day",day);renderDays();reloadAll()});
 function setMode(ret){retMode=ret;$("mSaida").setAttribute("aria-pressed",!ret);$("mRet").setAttribute("aria-pressed",ret);$("vSaida").hidden=ret;$("vRet").hidden=!ret}
 $("mSaida").onclick=()=>setMode(false);$("mRet").onclick=()=>setMode(true);
-function reloadAll(){if(!be)return;rows=[];const m='<div class="empty">Carregando a planilha…</div>';$("board").innerHTML=m;$("retList").innerHTML=m;watchDraft();load()}
+function setFigs(s){$("fBus").textContent=s?s.saidas:"…";$("fIda").textContent=s?s.ida:"…";$("fVolta").textContent=s?s.ret:"…"}
+function showView(){document.body.classList.toggle("resumo",resumo);$("vRes").hidden=!resumo;if(resumo){$("vSaida").hidden=true;$("vRet").hidden=true}else setMode(retMode)}
+function reloadAll(){if(!be)return;showView();setFigs(null);if(resumo){loadResumo();return}
+  rows=[];const m='<div class="empty">Carregando a planilha…</div>';$("board").innerHTML=m;$("retList").innerHTML=m;$("slotHint").textContent="";watchDraft();load()}
 
 /* ---------- planilha ---------- */
 async function load(){
@@ -301,21 +319,40 @@ async function load(){
   $("boardT").textContent="Ônibus do dia · "+lbl;$("retT").textContent="Retornos · "+lbl;
   const o=org.k,d=day;
   try{
-    const r=await be.ler();if(o!==org.k||d!==day)return;rows=r;
+    const r=await be.ler();if(resumo||o!==org.k||d!==day)return;rows=r;
     let changed=false;for(const x of rows)if(!blank(x.hr)&&draft.ret[x.row]){delete draft.ret[x.row];changed=true}
     if(changed)scheduleSave();
     renderBoard();renderRet();
-  }catch(e){if(o!==org.k||d!==day)return;const m=`<div class="empty">Não consegui ler a aba ${esc(tab())}: ${esc(e.message||e.code||e)}</div>`;$("board").innerHTML=m;$("retList").innerHTML=m}
+  }catch(e){if(resumo||o!==org.k||d!==day)return;$("fBus").textContent=$("fIda").textContent=$("fVolta").textContent="–";const m=`<div class="empty">Não consegui ler a aba ${esc(tab())}: ${esc(e.message||e.code||e)}</div>`;$("board").innerHTML=m;$("retList").innerHTML=m}
 }
 function renderBoard(){
   const u=rows.filter(used);
-  $("fBus").textContent=u.length;
-  $("fIda").textContent=u.reduce((s,r)=>s+num(r.pax)+num(r.pe)+num(r.pcd),0);
-  $("fVolta").textContent=u.reduce((s,r)=>s+num(r.pr),0);
+  setFigs(stats(rows));
   const free=rows.filter(r=>!used(r));
   $("slotHint").textContent=free.length?`A próxima saída vai para a linha Nº ${free[0].n} da aba ${tab()} (${free.length} linhas livres).`:`A aba ${tab()} está cheia.`;
   if(!u.length){$("board").innerHTML='<div class="empty">Nenhum ônibus lançado neste dia ainda.</div>';return}
   $("board").innerHTML=`<table class="stack"><thead><tr><th class="n">Nº</th><th>Prefixo</th><th>Guia</th><th>Motorista</th><th class="n">Saída</th><th class="n">Pax</th><th class="n">Retorno</th><th class="n">Pax ret.</th></tr></thead><tbody>${u.map(r=>`<tr><td class="n">${esc(r.n)}</td><td class="mono">${esc(r.pref)}</td><td>${esc(r.guia)}</td><td>${esc(r.mot)}</td><td class="n">${esc(r.hs)}</td><td class="n">${esc(r.pax)}</td><td class="n">${blank(r.hr)?'<span class="pend">aguardando</span>':esc(r.hr)}</td><td class="n">${blank(r.hr)?"":esc(r.pr)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ---------- resumo da operação: todas as origens e dias ---------- */
+let resVer=0;
+async function loadResumo(){
+  const v=++resVer;$("resBox").innerHTML='<div class="empty">Juntando todas as abas da planilha…</div>';
+  let abas;try{abas=await be.resumo()}catch(e){if(v!==resVer)return;$("fBus").textContent=$("fIda").textContent=$("fVolta").textContent="–";$("resBox").innerHTML=`<div class="empty">Não consegui montar o resumo: ${esc(e.message||e)}</div>`;return}
+  if(v!==resVer||!resumo)return;
+  const S={};for(const o of ORIGS)for(const d of DAYS)S[o.k+"|"+d]=stats(abas[o.k+"|"+d]||[]);
+  const soma=ks=>ks.reduce((t,k)=>{const s=S[k];return{saidas:t.saidas+s.saidas,ida:t.ida+s.ida,ret:t.ret+s.ret,aguard:t.aguard+s.aguard}},{saidas:0,ida:0,ret:0,aguard:0});
+  const tot=soma(Object.keys(S));setFigs(tot);
+  const linha=(rot,s,b)=>`<tr${b?' class="tot"':""}><td>${rot}</td><td class="n">${s.saidas}</td><td class="n">${s.ida}</td><td class="n">${s.ret}</td><td class="n">${s.aguard}</td></tr>`;
+  const cab=p=>`<thead><tr><th>${p}</th><th class="n">Saídas</th><th class="n">Ida</th><th class="n">Retorno</th><th class="n">Sem ret.</th></tr></thead>`;
+  const porLocal=ORIGS.map(o=>linha(o.nome,soma(DAYS.map(d=>o.k+"|"+d)))).join("")+linha("Total",tot,1);
+  const porDia=DAYS.map(d=>linha(d,soma(ORIGS.map(o=>o.k+"|"+d)))).join("")+linha("Total",tot,1);
+  const cel=s=>`<td class="n">${s.saidas} · ${s.ida}</td>`;
+  const mat=DAYS.map(d=>`<tr><td>${d}</td>${ORIGS.map(o=>cel(S[o.k+"|"+d])).join("")}${cel(soma(ORIGS.map(o=>o.k+"|"+d)))}</tr>`).join("");
+  $("resBox").innerHTML=`<h3>Por local</h3><table class="res">${cab("Local")}<tbody>${porLocal}</tbody></table>
+<h3>Por dia</h3><table class="res">${cab("Dia")}<tbody>${porDia}</tbody></table>
+<h3>Por dia e local <span class="hint">saídas · pax na ida (INT Interlagos, PI Parada Inglesa, VM Vila Matilde)</span></h3><table class="res"><thead><tr><th>Dia</th>${ORIGS.map(o=>`<th class="n">${o.k}</th>`).join("")}<th class="n">Total</th></tr></thead><tbody>${mat}</tbody></table>
+<p class="hint">Atualizado às ${now()}. Saída = linha com prefixo, motorista, guia, passageiros ou hora de saída. Sem retorno = saída ainda sem hora de retorno.</p>`;
 }
 
 /* ---------- saídas (várias por vez) ---------- */
@@ -385,10 +422,10 @@ $("bRet").onclick=async()=>{
   else say("msgR",ns.length>1?`${ns.length} retornos enviados (Nº ${ns.join(", ")}).`:ns.length?`Retorno do Nº ${ns[0]} enviado.`:"Esses retornos já estavam na planilha.",true);
   scheduleSave();await load();
 };
-$("reload").onclick=load;$("reload2").onclick=load;
+$("reload").onclick=load;$("reload2").onclick=load;$("reload3").onclick=loadResumo;
 
 /* ---------- início ---------- */
-renderOrigs();renderDays();setMode(false);applyDraft(null);
+renderOrigs();renderDays();setMode(false);applyDraft(null);showView();
 const noBackend=t=>{const m=`<div class="empty">${t}</div>`;$("board").innerHTML=m;$("retList").innerHTML=m};
 if(window.claude?.use){
   Promise.all([window.claude.use("mcp"),window.claude.use("db")]).then(([m,d])=>{

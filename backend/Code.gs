@@ -31,6 +31,9 @@ function doPost(e) {
 
   if (!senhaOk_(req.pin)) return json_({ ok: false, codigo: "pin", erro: "Senha incorreta." });
   if (req.acao === "entrar") return json_({ ok: true });
+  if (req.acao === "resumo") {
+    try { return json_({ ok: true, abas: resumo_() }); } catch (err) { return json_({ ok: false, erro: String(err && err.message || err) }); }
+  }
 
   if (!(req.origem in ORIGENS)) return json_({ ok: false, erro: "Origem desconhecida." });
   if (DIAS.indexOf(req.dia) < 0) return json_({ ok: false, erro: "Dia fora da operação." });
@@ -58,6 +61,18 @@ function aba_(req) {
   return sh;
 }
 
+// Todas as abas (origem × dia) de uma vez, para o resumo da operação.
+function resumo_() {
+  var ss = planilha_(), out = {};
+  for (var o in ORIGENS) {
+    for (var i = 0; i < DIAS.length; i++) {
+      var nome = ORIGENS[o] + DIAS[i], sh = ss.getSheetByName(nome);
+      out[o + "|" + DIAS[i]] = sh ? sh.getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues() : null;
+    }
+  }
+  return out;
+}
+
 function ler_(req) {
   return aba_(req).getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues();
 }
@@ -69,7 +84,7 @@ function senhaOk_(s) {
 }
 
 function vazio_(v) { var s = String(v == null ? "" : v).trim(); return s === "" || s === "-"; }
-function usada_(r) { return !vazio_(r[1]) || !vazio_(r[3]) || !vazio_(r[4]) || !vazio_(r[5]); }
+function usada_(r) { return !vazio_(r[1]) || !vazio_(r[3]) || !vazio_(r[4]) || !vazio_(r[5]) || !vazio_(r[8]); }
 function num_(v) { var n = parseInt(String(v == null ? "" : v).replace(/\D/g, ""), 10); return isNaN(n) ? 0 : n; }
 function hora_(v) { var m = /(\d{1,2}):(\d{2})/.exec(String(v == null ? "" : v)); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
 function txt_(v, max) { return String(v == null ? "" : v).trim().slice(0, max || 80); }

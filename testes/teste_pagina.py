@@ -1,4 +1,4 @@
-"""Testa a página nos dois modos, com tudo simulado (não toca na planilha real).
+﻿"""Testa a página nos dois modos, com tudo simulado (não toca na planilha real).
 
 1. Dentro do Claude: conector Google Sheets e banco do artefato simulados.
 2. Fora do Claude (GitHub Pages): backend Apps Script simulado em memória.
@@ -33,7 +33,7 @@ async def modo_claude(b):
     await pg.goto(PAGE); await pg.wait_for_timeout(800)
     confere(await pg.text_content("h1") == "Natal Iluminado", "título é só 'Natal Iluminado'")
     abas = await pg.eval_on_selector_all("#origs button", "b=>b.map(x=>x.textContent)")
-    confere(abas == ["Interlagos", "Parada Inglesa", "Vila Matilde"], "abas de origem: %s" % abas)
+    confere(abas == ["Interlagos", "Parada Inglesa", "Vila Matilde", "Resumo"], "abas de origem: %s" % abas)
     confere(await pg.text_content("#fBus") == "6", "Interlagos lê a aba sem prefixo (6 ônibus)")
     await pg.click("#origs button[data-o=PI]"); await pg.wait_for_timeout(400)
     r = await pg.evaluate("window.__ranges.at(-1)")
@@ -58,6 +58,12 @@ async def modo_api(b):
             return await route.fulfill(json={"ok": False, "codigo": "pin", "erro": "Senha incorreta."})
         if req["acao"] == "entrar":
             return await route.fulfill(json={"ok": True})
+        if req["acao"] == "resumo":
+            abas = {}
+            for k, p in {"INT": "", "PI": "PI ", "VM": "VM "}.items():
+                for d in ["28/11","29/11","05/12","06/12","12/12","13/12","19/12","20/12"]:
+                    abas[k + "|" + d] = srv.get(p + d, [])
+            return await route.fulfill(json={"ok": True, "abas": abas})
         aba = {"INT": "", "PI": "PI ", "VM": "VM "}[req["origem"]] + req["dia"]
         linhas = srv.setdefault(aba, [])
         a = req["acao"]
@@ -108,6 +114,20 @@ async def modo_api(b):
     await pg.click("tr[data-r='4'] .now"); await pg.fill("tr[data-r='4'] [data-f=pax]", "40")
     await pg.click("#bRet"); await pg.wait_for_timeout(800)
     confere(srv["PI 05/12"][0][10] == "40", "retorno gravado")
+    # trocar de localidade zera os números (Vila Matilde não tem dados)
+    await pg.click("#origs button[data-o=VM]"); await pg.wait_for_timeout(500)
+    confere(await pg.text_content("#fBus") == "0" and await pg.text_content("#fVolta") == "0", "Vila Matilde mostra 0")
+    await pg.click("#origs button[data-o=PI]"); await pg.wait_for_timeout(500)
+    confere(await pg.text_content("#fBus") == "2", "voltar para Parada Inglesa mostra 2")
+    # dados em Interlagos 28/11 para o resumo
+    srv["28/11"] = [["1","68638","N","A","B","10","","","18:00","20:00","8",""], ["2","","S","","","","","","20:05","","",""]]
+    await pg.click("#origs button[data-o=RES]"); await pg.wait_for_timeout(600)
+    confere(not await pg.is_visible("#days") and not await pg.is_visible("#vSaida"), "Resumo esconde dias e lançamento")
+    confere(await pg.text_content("#fBus") == "4" and await pg.text_content("#fIda") == "10" and await pg.text_content("#fVolta") == "48", "Resumo soma todas as origens e dias")
+    txt = await pg.text_content("#resBox")
+    confere("Por local" in txt and "Por dia" in txt and "Vila Matilde" in txt, "Resumo tem tabelas por local e por dia")
+    await pg.screenshot(path="captura_resumo.png", full_page=True)
+    await pg.click("#origs button[data-o=PI]"); await pg.wait_for_timeout(500)
     await pg.screenshot(path="captura_api.png", full_page=True)
     await pg.close()
 
