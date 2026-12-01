@@ -65,6 +65,8 @@ input,select{font:500 16px "Plus Jakarta Sans",system-ui,sans-serif;padding:10px
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}
+@media(max-width:600px){.row2.ho{grid-template-columns:minmax(0,1fr)}}
 .go{background:var(--lima);color:#0B0F0E;border:0;border-radius:999px;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:50px;cursor:pointer;padding:0 24px}
 .go:hover:not(:disabled){background:var(--limaH)}
 .go:disabled{opacity:.4;cursor:not-allowed}
@@ -364,7 +366,7 @@ function renderEntries(){
   const n=draft.saidas.length;
   $("entries").innerHTML=draft.saidas.map((e,i)=>`<div class="ent" data-id="${esc(e.id)}"><header><span>Ônibus ${i+1}</span><button type="button" class="rm" ${n<2?"hidden":""}>Remover</button></header>
 <div class="row2">${inp(e,"pref")}<label>Articulado<select data-k="art"><option value="N" ${e.art!=="S"?"selected":""}>Não</option><option value="S" ${e.art==="S"?"selected":""}>Sim</option></select></label></div>
-${inp(e,"mot")}${inp(e,"guia")}<div class="row">${inp(e,"pax")}${inp(e,"pe")}${inp(e,"pcd")}</div><div class="row2">${inp(e,"hora")}${inp(e,"obs")}</div></div>`).join("");
+${inp(e,"mot")}${inp(e,"guia")}<div class="row">${inp(e,"pax")}${inp(e,"pe")}${inp(e,"pcd")}</div><div class="row2 ho">${inp(e,"hora")}${inp(e,"obs")}</div></div>`).join("");
   $("bSaida").textContent=n>1?`Lançar ${n} saídas`:"Lançar saída";
 }
 $("entries").addEventListener("input",e=>{const t=e.target.closest("[data-k]");if(!t)return;const id=t.closest(".ent").dataset.id;const x=draft.saidas.find(s=>s.id===id);if(x){x[t.dataset.k]=t.value;scheduleSave()}});
