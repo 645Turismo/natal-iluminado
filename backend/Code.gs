@@ -57,7 +57,7 @@ function doPost(e) {
 function aba_(req) {
   var nome = ORIGENS[req.origem] + req.dia;
   var sh = planilha_().getSheetByName(nome);
-  if (!sh) throw new Error("A aba " + nome + " não existe na planilha.");
+  if (!sh) throw new Error("Dados deste local e dia não encontrados.");
   return sh;
 }
 
@@ -123,7 +123,7 @@ function saida_(req) {
 
     var livre = -1;
     for (var m = 0; m < linhas.length; m++) if (!usada_(linhas[m])) { livre = m; break; }
-    if (livre < 0) return { ok: false, feitas: feitas, repetidas: repetidas, erro: "A aba está cheia." };
+    if (livre < 0) return { ok: false, feitas: feitas, repetidas: repetidas, erro: "Não há mais posições livres neste dia." };
 
     var valores = [+txt_(e.pref), e.art === "S" ? "S" : "N", txt_(e.mot), txt_(e.guia),
       num_(e.pax), num_(e.pe), num_(e.pcd), txt_(e.hora, 5), "", "", txt_(e.obs, 200)];
@@ -144,7 +144,7 @@ function retorno_(req) {
     var r = lista[i], row = parseInt(r.row, 10), idx = row - PRIMEIRA;
     if (!(idx >= 0 && idx < linhas.length) || !usada_(linhas[idx])) { ignorados.push(row); continue; }
     if (!vazio_(linhas[idx][9])) { ignorados.push(row); continue; } // retorno já gravado
-    if (!/^\d{1,2}:\d{2}$/.test(txt_(r.hr))) return { ok: false, feitos: feitos, erro: "Hora de retorno inválida na linha Nº " + linhas[idx][0] + "." };
+    if (!/^\d{1,2}:\d{2}$/.test(txt_(r.hr))) return { ok: false, feitos: feitos, erro: "Hora de retorno inválida no ônibus Nº " + linhas[idx][0] + "." };
     sh.getRange(row, 10, 1, 2).setValues([[txt_(r.hr, 5), num_(r.pax)]]);
     feitos.push({ row: row, n: linhas[idx][0] });
   }
@@ -173,7 +173,7 @@ function rascunhoSalvar_(req) {
 
 function comTrava_(fn) {
   var trava = LockService.getScriptLock();
-  if (!trava.tryLock(20000)) return { ok: false, erro: "Planilha ocupada, tente de novo em alguns segundos." };
+  if (!trava.tryLock(20000)) return { ok: false, erro: "Sistema ocupado, tente de novo em alguns segundos." };
   try { return fn(); } finally { trava.releaseLock(); }
 }
 

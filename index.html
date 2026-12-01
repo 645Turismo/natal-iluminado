@@ -103,7 +103,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <header class="top">
   <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="19" fill="#B8F23A"/><rect x="23" y="9" width="18" height="6" rx="3" fill="#86B81C"/><path d="M19 35 L28 44 L45 26" fill="none" stroke="#0B0F0E" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="26" r="7" fill="#0B0F0E" stroke="#B8F23A" stroke-width="3"/></svg>Clipboard</div>
   <h1>Natal Iluminado</h1>
-  <p>Saídas e retornos lançados aqui vão para a planilha CONTROLE SAIDA.</p>
+  <p>Saídas e retornos dos ônibus, por local e dia.</p>
   <div class="origs" id="origs" role="tablist" aria-label="Local de saída"></div>
   <div class="days" id="days" role="group" aria-label="Dia da operação"></div>
   <div class="figs">
@@ -132,7 +132,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     </section>
     <section>
       <h2><span id="boardT">Ônibus do dia</span><button type="button" class="ghost" id="reload">Atualizar</button></h2>
-      <div id="board"><div class="empty">Carregando a planilha…</div></div>
+      <div id="board"><div class="empty">Carregando…</div></div>
     </section>
   </div>
   <section id="vRes" hidden>
@@ -141,8 +141,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   </section>
   <section id="vRet" hidden>
     <h2><span id="retT">Retornos</span><button type="button" class="ghost" id="reload2">Atualizar</button></h2>
-    <p class="hint" style="margin-bottom:12px">Preencha a hora e o pax de retorno. O que você digitar fica salvo aqui até ser enviado para a planilha.</p>
-    <div id="retList"><div class="empty">Carregando a planilha…</div></div>
+    <p class="hint" style="margin-bottom:12px">Preencha a hora e o pax de retorno. O que você digitar fica salvo aqui até ser enviado.</p>
+    <div id="retList"><div class="empty">Carregando…</div></div>
     <div class="retfoot"><button type="button" class="go" id="bRet" disabled>Enviar retornos</button><div class="msg" id="msgR" role="status"></div></div>
   </section>
 </main>
@@ -201,7 +201,7 @@ function claudeBackend(mcp,db){
     async resumo(){const out={};for(const o of ORIGS)for(const d of DAYS){const p=await call("get_values",{spreadsheetId:SHEET,range:`'${o.pre+d}'!A${FIRST}:L${LAST}`});out[o.k+"|"+d]=toRows(p&&p.values)}return out},
     async saida(lista){
       const atual=await this.ler(),free=atual.filter(r=>!used(r));
-      if(free.length<lista.length)return{feitas:[],repetidas:[],erro:`Só há ${free.length} linha(s) livre(s) nesta aba.`};
+      if(free.length<lista.length)return{feitas:[],repetidas:[],erro:`Só há ${free.length} posição(ões) livre(s) neste dia.`};
       const feitas=[];
       try{for(const [i,x] of lista.entries()){const r=free[i];
         await call("update_values",{spreadsheetId:SHEET,range:`'${tab()}'!B${r.row}:L${r.row}`,values:[[+x.pref,x.art||"N",x.mot.trim(),x.guia.trim(),+x.pax||0,+x.pe||0,+x.pcd||0,x.hora,null,null,(x.obs||"").trim()]]});
@@ -314,7 +314,7 @@ $("mSaida").onclick=()=>setMode(false);$("mRet").onclick=()=>setMode(true);
 function setFigs(s){$("fBus").textContent=s?s.saidas:"…";$("fIda").textContent=s?s.ida:"…";$("fVolta").textContent=s?s.ret:"…"}
 function showView(){document.body.classList.toggle("resumo",resumo);$("vRes").hidden=!resumo;if(resumo){$("vSaida").hidden=true;$("vRet").hidden=true}else setMode(retMode)}
 function reloadAll(){if(!be)return;showView();setFigs(null);if(resumo){loadResumo();return}
-  rows=[];const m='<div class="empty">Carregando a planilha…</div>';$("board").innerHTML=m;$("retList").innerHTML=m;$("slotHint").textContent="";watchDraft();load()}
+  rows=[];const m='<div class="empty">Carregando…</div>';$("board").innerHTML=m;$("retList").innerHTML=m;$("slotHint").textContent="";watchDraft();load()}
 
 /* ---------- planilha ---------- */
 async function load(){
@@ -326,13 +326,13 @@ async function load(){
     let changed=false;for(const x of rows)if(!blank(x.hr)&&draft.ret[x.row]){delete draft.ret[x.row];changed=true}
     if(changed)scheduleSave();
     renderBoard();renderRet();
-  }catch(e){if(resumo||o!==org.k||d!==day)return;$("fBus").textContent=$("fIda").textContent=$("fVolta").textContent="–";const m=`<div class="empty">Não consegui ler a aba ${esc(tab())}: ${esc(e.message||e.code||e)}</div>`;$("board").innerHTML=m;$("retList").innerHTML=m}
+  }catch(e){if(resumo||o!==org.k||d!==day)return;$("fBus").textContent=$("fIda").textContent=$("fVolta").textContent="–";const m=`<div class="empty">Não consegui carregar ${esc(org.nome)} · ${esc(day)}: ${esc(e.message||e.code||e)}</div>`;$("board").innerHTML=m;$("retList").innerHTML=m}
 }
 function renderBoard(){
   const u=rows.filter(used);
   setFigs(stats(rows));
   const free=rows.filter(r=>!used(r));
-  $("slotHint").textContent=free.length?`A próxima saída vai para a linha Nº ${free[0].n} da aba ${tab()} (${free.length} linhas livres).`:`A aba ${tab()} está cheia.`;
+  $("slotHint").textContent=free.length?`Próxima saída: Nº ${free[0].n} · ${free.length} posição(ões) livre(s) neste dia.`:`Não há mais posições livres neste dia.`;
   if(!u.length){$("board").innerHTML='<div class="empty">Nenhum ônibus lançado neste dia ainda.</div>';return}
   $("board").innerHTML=`<table class="stack"><thead><tr><th class="n">Nº</th><th>Prefixo</th><th>Guia</th><th>Motorista</th><th class="n">Saída</th><th class="n">Pax</th><th class="n">Retorno</th><th class="n">Pax ret.</th></tr></thead><tbody>${u.map(r=>`<tr><td class="n">${esc(r.n)}</td><td class="mono">${esc(r.pref)}</td><td>${esc(r.guia)}</td><td>${esc(r.mot)}</td><td class="n">${esc(r.hs)}</td><td class="n">${esc(r.pax)}</td><td class="n">${blank(r.hr)?'<span class="pend">aguardando</span>':esc(r.hr)}</td><td class="n">${blank(r.hr)?"":esc(r.pr)}</td></tr>`).join("")}</tbody></table>`;
 }
@@ -340,7 +340,7 @@ function renderBoard(){
 /* ---------- resumo da operação: todas as origens e dias ---------- */
 let resVer=0;
 async function loadResumo(){
-  const v=++resVer;$("resBox").innerHTML='<div class="empty">Juntando todas as abas da planilha…</div>';
+  const v=++resVer;$("resBox").innerHTML='<div class="empty">Montando o resumo…</div>';
   let abas;try{abas=await be.resumo()}catch(e){if(v!==resVer)return;$("fBus").textContent=$("fIda").textContent=$("fVolta").textContent="–";$("resBox").innerHTML=`<div class="empty">Não consegui montar o resumo: ${esc(e.message||e)}</div>`;return}
   if(v!==resVer||!resumo)return;
   const S={};for(const o of ORIGS)for(const d of DAYS)S[o.k+"|"+d]=stats(abas[o.k+"|"+d]||[]);
@@ -355,7 +355,7 @@ async function loadResumo(){
   $("resBox").innerHTML=`<h3>Por local</h3><table class="res">${cab("Local")}<tbody>${porLocal}</tbody></table>
 <h3>Por dia</h3><table class="res">${cab("Dia")}<tbody>${porDia}</tbody></table>
 <h3>Por dia e local <span class="hint">saídas · pax na ida (INT Interlagos, PI Parada Inglesa, VM Vila Matilde)</span></h3><table class="res"><thead><tr><th>Dia</th>${ORIGS.map(o=>`<th class="n">${o.k}</th>`).join("")}<th class="n">Total</th></tr></thead><tbody>${mat}</tbody></table>
-<p class="hint">Atualizado às ${now()}. Saída = linha com prefixo, motorista, guia, passageiros ou hora de saída. Sem retorno = saída ainda sem hora de retorno.</p>`;
+<p class="hint">Atualizado às ${now()}. Saída = ônibus com prefixo, motorista, guia, passageiros ou hora de saída. Sem retorno = saída ainda sem hora de retorno.</p>`;
 }
 
 /* ---------- saídas (várias por vez) ---------- */
@@ -376,21 +376,21 @@ $("addE").onclick=()=>{draft.saidas.push(blankEntry());renderEntries();scheduleS
 function say(id,t,ok){const m=$(id);m.textContent=t;m.className="msg "+(ok?"ok":"err")}
 $("fSaida").addEventListener("submit",async e=>{
   e.preventDefault();
-  if(!be)return say("msgS","Sem conexão com a planilha.");
+  if(!be)return say("msgS","Sem conexão com o servidor.");
   const es=draft.saidas.map(x=>({...x,pref:String(x.pref).trim()}));
   for(const [i,x] of es.entries()){
     if(!/^\d{5}$/.test(x.pref))return say("msgS",`Ônibus ${i+1}: o prefixo precisa ter 5 dígitos.`);
     if(blank(x.mot)||blank(x.guia))return say("msgS",`Ônibus ${i+1}: preencha motorista e guia.`);
     if(blank(x.hora))return say("msgS",`Ônibus ${i+1}: preencha a hora da saída.`);
   }
-  $("bSaida").disabled=true;say("msgS","Enviando para a planilha…",true);
+  $("bSaida").disabled=true;say("msgS","Enviando…",true);
   let res;
   try{res=await be.saida(es)}catch(err){res={feitas:[],repetidas:[],erro:err.message||String(err)}}
   const ok=[...res.feitas,...res.repetidas],ids=new Set(ok.map(x=>x.id));
   draft.saidas=draft.saidas.filter(s=>!ids.has(s.id));
   const parts=[];
-  if(res.feitas.length)parts.push(res.feitas.length>1?`${res.feitas.length} saídas enviadas (linhas Nº ${res.feitas.map(x=>x.n).join(", ")}).`:`Saída enviada para a linha Nº ${res.feitas[0].n}.`);
-  if(res.repetidas.length)parts.push(`Já estava na planilha: Nº ${res.repetidas.map(x=>x.n).join(", ")}.`);
+  if(res.feitas.length)parts.push(res.feitas.length>1?`${res.feitas.length} saídas registradas (Nº ${res.feitas.map(x=>x.n).join(", ")}).`:`Saída registrada como Nº ${res.feitas[0].n}.`);
+  if(res.repetidas.length)parts.push(`Já estava registrada: Nº ${res.repetidas.map(x=>x.n).join(", ")}.`);
   if(res.erro)say("msgS",parts.join(" ")+(draft.saidas.length?" O restante ficou salvo no rascunho. ":" ")+"Erro: "+res.erro);
   else say("msgS",parts.join(" "),true);
   if(!draft.saidas.length)draft.saidas.push(blankEntry());
@@ -417,12 +417,12 @@ $("retList").addEventListener("input",e=>{const t=e.target.closest("[data-f]");i
 $("retList").addEventListener("click",e=>{const b=e.target.closest(".now");if(!b)return;const tr=b.closest("tr"),i=tr.querySelector("[data-f=hr]");i.value=now();setRet(tr,"hr",i.value);tr.querySelector("[data-f=pax]").focus()});
 $("bRet").onclick=async()=>{
   const list=readyRows().map(r=>({row:r.row,n:r.n,hr:draft.ret[r.row].hr,pax:draft.ret[r.row].pax}));if(!list.length)return;
-  $("bRet").disabled=true;say("msgR","Enviando para a planilha…",true);
+  $("bRet").disabled=true;say("msgR","Enviando…",true);
   let res;try{res=await be.retorno(list)}catch(err){res={feitos:[],erro:err.message||String(err)}}
   for(const x of res.feitos)delete draft.ret[x.row];
   const ns=res.feitos.map(x=>x.n);
   if(res.erro)say("msgR",(ns.length?`Enviados: Nº ${ns.join(", ")}. `:"")+"O restante ficou salvo no rascunho. Erro: "+res.erro);
-  else say("msgR",ns.length>1?`${ns.length} retornos enviados (Nº ${ns.join(", ")}).`:ns.length?`Retorno do Nº ${ns[0]} enviado.`:"Esses retornos já estavam na planilha.",true);
+  else say("msgR",ns.length>1?`${ns.length} retornos enviados (Nº ${ns.join(", ")}).`:ns.length?`Retorno do Nº ${ns[0]} enviado.`:"Esses retornos já estavam registrados.",true);
   scheduleSave();await load();
 };
 $("reload").onclick=load;$("reload2").onclick=load;$("reload3").onclick=loadResumo;
