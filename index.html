@@ -362,7 +362,7 @@ const inp=(e,k)=>{const f=F.find(x=>x[0]===k);return `<label>${f[1]}<input data-
 function renderEntries(){
   const n=draft.saidas.length;
   $("entries").innerHTML=draft.saidas.map((e,i)=>`<div class="ent" data-id="${esc(e.id)}"><header><span>Ônibus ${i+1}</span><button type="button" class="rm" ${n<2?"hidden":""}>Remover</button></header>
-<div class="row2">${inp(e,"pref")}<label>Articulado<select data-k="art"><option ${e.art!=="S"?"selected":""}>N</option><option ${e.art==="S"?"selected":""}>S</option></select></label></div>
+<div class="row2">${inp(e,"pref")}<label>Articulado<select data-k="art"><option value="N" ${e.art!=="S"?"selected":""}>Não</option><option value="S" ${e.art==="S"?"selected":""}>Sim</option></select></label></div>
 ${inp(e,"mot")}${inp(e,"guia")}<div class="row">${inp(e,"pax")}${inp(e,"pe")}${inp(e,"pcd")}</div><div class="row2">${inp(e,"hora")}${inp(e,"obs")}</div></div>`).join("");
   $("bSaida").textContent=n>1?`Lançar ${n} saídas`:"Lançar saída";
 }
