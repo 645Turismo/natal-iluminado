@@ -4,10 +4,8 @@
 # Segredos necessários neste repositório: HOST, USER e PASS (acesso FTP da hospedagem).
 name: Publicar na Locaweb
 
+# Por enquanto só manual (Actions > Publicar na Locaweb > Run workflow), até os segredos existirem.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 concurrency:
