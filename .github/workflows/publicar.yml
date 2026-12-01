@@ -1,0 +1,49 @@
+# Publica a página na hospedagem Locaweb (mesmo modelo do sistema da 645).
+# Envia só os arquivos do site por FTP para public_html/natal, que é a pasta do natal.clipboard.app.br.
+# Só grava nessa pasta e nunca apaga nada no servidor.
+# Segredos necessários neste repositório: HOST, USER e PASS (acesso FTP da hospedagem).
+name: Publicar na Locaweb
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Enviar por FTP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir segredos
+        env:
+          HOST: ${{ secrets.HOST }}
+          USER_FTP: ${{ secrets.USER }}
+          PASS: ${{ secrets.PASS }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$USER_FTP" ] || [ -z "$PASS" ]; then
+            echo "::error::Faltam os segredos HOST, USER e PASS neste repositório (os mesmos do repositório clipboard)."
+            exit 1
+          fi
+
+      - name: Montar a pasta do site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+
+      - name: Enviar para public_html/natal
+        env:
+          FTP_HOST: ${{ secrets.HOST }}
+          FTP_USER: ${{ secrets.USER }}
+          FTP_PASS: ${{ secrets.PASS }}
+        run: |
+          sudo apt-get install -y -qq lftp > /dev/null
+          # Tira a marca invisível de início de texto (BOM), se o segredo foi gravado com ela.
+          FTP_PASS="$(printf '%s' "$FTP_PASS" | sed '1s/^\xEF\xBB\xBF//')"
+          lftp -c "set ftp:ssl-force false; set ssl:verify-certificate false; set net:max-retries 2; open -u \"$FTP_USER\",\"$FTP_PASS\" \"$FTP_HOST\"; mkdir -p -f public_html/natal; mirror --reverse --continue _site public_html/natal"
