@@ -1,12 +1,11 @@
 # Como colocar o backend no ar (uma vez só, ~5 minutos)
 
-O backend é um Google Apps Script ligado à planilha **CONTROLE SAIDA – Natal Iluminado**. Ele roda com a sua conta Google, então a equipe não precisa ter acesso à planilha: só o código de acesso (PIN).
+O backend é um Google Apps Script que abre a planilha **CONTROLE SAIDA – Natal Iluminado** pelo ID. Ele roda com a sua conta Google, então a equipe não precisa ter acesso à planilha: só a senha da equipe, pedida na tela de login.
 
 1. Abra https://script.google.com na conta dona da planilha e crie um projeto (ou use Extensões > Apps Script na planilha).
 2. O código abre a planilha pelo ID (PLANILHA_ID), então funciona como projeto separado.
 3. Apague o que estiver em `Código.gs` e cole todo o conteúdo de [`Code.gs`](Code.gs).
-4. Na engrenagem **Configurações do projeto**, em **Propriedades do script**, adicione:
-   - Propriedade `PIN`, valor: o código que a equipe vai digitar (ex.: 6 dígitos). Não use uma senha sua.
+4. A senha da equipe fica só como hash (HASH_SENHA no Code.gs). Para trocar a senha, gere o SHA-256 da nova e troque esse valor.
 5. Clique em **Implantar > Nova implantação**.
    - Tipo: **App da Web**
    - Executar como: **Eu**
@@ -20,6 +19,3 @@ Para testar se está no ar, abra a URL `/exec` no navegador: deve aparecer `{"ok
 
 Cole o código novo e use **Implantar > Gerenciar implantações > editar (lápis) > Versão: Nova versão**. Assim a URL continua a mesma.
 
-## Trocar o PIN
-
-Mude a propriedade `PIN` em Configurações do projeto. Vale na hora; cada celular vai pedir o código novo no próximo envio.

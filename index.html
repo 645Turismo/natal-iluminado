@@ -26,8 +26,11 @@ h1,h2{font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.08;text-wrap:
 .origs{display:flex;gap:4px;margin:0 0 14px;box-shadow:inset 0 -1px 0 rgba(242,245,243,.12)}
 .origs button{flex:1 1 auto;white-space:nowrap;border:0;border-bottom:3px solid transparent;background:none;color:rgba(242,245,243,.64);padding:10px 6px 9px;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:46px;cursor:pointer}
 .origs button[aria-selected=true]{color:#F2F5F3;border-bottom-color:#B8F23A}
-.lock{position:fixed;inset:0;background:rgba(11,15,14,.92);display:grid;place-items:center;padding:20px;z-index:10}
-.lock form{background:#151B19;color:#F2F5F3;border-radius:20px;padding:24px;width:min(360px,100%);display:grid;gap:14px}
+.lock{position:fixed;inset:0;background:#0B0F0E;display:grid;place-items:center;padding:20px;z-index:10}
+.lock form{background:#151B19;color:#F2F5F3;border-radius:20px;padding:28px 24px;width:min(380px,100%);display:grid;gap:14px}
+.lock .brand{margin-bottom:6px}
+body.travado>header,body.travado>.bar,body.travado>main{visibility:hidden}
+.sair{font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;background:none;border:0;color:var(--mut);cursor:pointer;text-decoration:underline;padding:8px}
 .lock h2{font-size:22px;margin:0}
 .lock p{margin:0;color:rgba(242,245,243,.64);font-size:14px}
 .lock input{background:#0B0F0E;color:#F2F5F3;border-color:rgba(242,245,243,.24)}
@@ -105,7 +108,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <button type="button" id="mSaida" aria-pressed="true">Saída</button>
     <button type="button" id="mRet" aria-pressed="false">Retorno</button>
   </div>
-  <span class="save" id="saveSt" role="status"></span>
+  <span class="save" id="saveSt" role="status"></span><button type="button" class="sair" id="sair" hidden>Sair</button>
 </div>
 <main>
   <div class="split" id="vSaida">
@@ -132,9 +135,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </main>
 <div class="lock" id="lock" hidden>
   <form id="fPin" autocomplete="off">
-    <h2>Código de acesso</h2>
-    <p>Digite o código que a coordenação passou para a equipe. Ele fica salvo neste celular.</p>
-    <input id="pin" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Código de acesso" required>
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="19" fill="#B8F23A"/><rect x="23" y="9" width="18" height="6" rx="3" fill="#86B81C"/><path d="M19 35 L28 44 L45 26" fill="none" stroke="#0B0F0E" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="26" r="7" fill="#0B0F0E" stroke="#B8F23A" stroke-width="3"/></svg>Clipboard</div>
+    <h2>Natal Iluminado · acesso da equipe</h2>
+    <p>Digite a senha da equipe. Depois de entrar, ela fica salva neste celular.</p>
+    <input id="pin" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Senha da equipe" required>
     <button class="go">Entrar</button>
     <div class="msg err" id="msgP" role="status"></div>
   </form>
@@ -216,7 +220,7 @@ function apiBackend(){
     try{r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pin,acao,origem:org.k,dia:day,...dados})})}
     catch(e){throw new Error("Sem conexão com o servidor. Confira a internet e tente de novo.")}
     let j;try{j=await r.json()}catch(e){throw new Error("Resposta inválida do servidor ("+r.status+").")}
-    if(j.codigo==="pin"){ls.del("cs-pin");askPin(j.erro)}
+    if(j.codigo==="pin"){ls.del("cs-pin");askPin("Senha incorreta ou trocada. Entre de novo.")}
     return j;
   }
   const must=j=>{if(!j.ok)throw new Error(j.erro||"Erro no servidor.");return j};
@@ -237,8 +241,16 @@ function apiBackend(){
 }
 
 /* ---------- código de acesso (só no modo servidor) ---------- */
-function askPin(msg){$("lock").hidden=false;$("msgP").textContent=msg||"";setTimeout(()=>$("pin").focus(),30)}
-$("fPin").addEventListener("submit",e=>{e.preventDefault();const v=$("pin").value.trim();if(!v)return;ls.set("cs-pin",v);$("pin").value="";$("lock").hidden=true;reloadAll()});
+function askPin(msg){document.body.classList.add("travado");$("lock").hidden=false;$("sair").hidden=true;$("msgP").textContent=msg||"";setTimeout(()=>$("pin").focus(),30)}
+function liberar(){document.body.classList.remove("travado");$("lock").hidden=true;$("sair").hidden=false}
+$("fPin").addEventListener("submit",async e=>{e.preventDefault();const v=$("pin").value;if(!v)return;
+  const b=$("fPin").querySelector(".go");b.disabled=true;b.textContent="Conferindo…";$("msgP").textContent="";
+  let j=null;try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pin:v,acao:"entrar"})});j=await r.json()}catch(err){}
+  b.disabled=false;b.textContent="Entrar";
+  if(!j){$("msgP").textContent="Sem conexão com o servidor. Tente de novo.";return}
+  if(!j.ok){$("msgP").textContent="Senha incorreta.";$("pin").select();return}
+  ls.set("cs-pin",v);$("pin").value="";liberar();reloadAll()});
+$("sair").onclick=()=>{ls.del("cs-pin");askPin()};
 
 /* ---------- rascunho (fica salvo até subir) ---------- */
 function setSave(t,on){const s=$("saveSt");s.textContent=t;s.className="save"+(on?(pendingCount()?" on":" ok"):"")}
@@ -385,8 +397,8 @@ if(window.claude?.use){
   });
 }else if(API_URL){
   be=apiBackend();
-  if(!ls.get("cs-pin")){askPin();noBackend("Informe o código de acesso para carregar a planilha.")}
-  else reloadAll();
+  if(!ls.get("cs-pin"))askPin();
+  else{liberar();reloadAll()}
 }else noBackend("O endereço do servidor ainda não foi configurado nesta página.");
 }
 </script>

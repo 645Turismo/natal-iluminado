@@ -50,11 +50,14 @@ async def modo_claude(b):
     await pg.close()
 
 async def modo_api(b):
-    srv = {"PI 05/12": [], "rasc": {}}
+    srv = {"PI 05/12": [], "rasc": {}, "pedidos": 0}
     async def api(route):
         req = json.loads(route.request.post_data)
-        if req.get("pin") != "1234":
-            return await route.fulfill(json={"ok": False, "codigo": "pin", "erro": "Código de acesso incorreto."})
+        srv["pedidos"] += 1
+        if req.get("pin") != "Senha_Teste1":
+            return await route.fulfill(json={"ok": False, "codigo": "pin", "erro": "Senha incorreta."})
+        if req["acao"] == "entrar":
+            return await route.fulfill(json={"ok": True})
         aba = {"INT": "", "PI": "PI ", "VM": "VM "}[req["origem"]] + req["dia"]
         linhas = srv.setdefault(aba, [])
         a = req["acao"]
@@ -81,11 +84,15 @@ async def modo_api(b):
     await pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     await pg.route("https://api.teste/**", api)
     await pg.goto(PAGE); await pg.wait_for_timeout(500)
-    confere(await pg.is_visible("#lock"), "pede código de acesso")
-    await pg.fill("#pin", "9999"); await pg.click("#fPin .go"); await pg.wait_for_timeout(500)
-    confere(await pg.is_visible("#lock"), "código errado volta a pedir")
-    await pg.fill("#pin", "1234"); await pg.click("#fPin .go"); await pg.wait_for_timeout(500)
-    confere(not await pg.is_visible("#lock"), "código certo libera")
+    confere(await pg.is_visible("#lock"), "abre na tela de login")
+    confere(not await pg.is_visible("#fBus"), "nada da planilha aparece antes do login")
+    confere(srv["pedidos"] == 0, "não consulta a planilha antes do login")
+    await pg.fill("#pin", "errada"); await pg.click("#fPin .go"); await pg.wait_for_timeout(500)
+    confere(await pg.is_visible("#lock") and "incorreta" in (await pg.text_content("#msgP")), "senha errada não entra e avisa")
+    confere(await pg.evaluate("localStorage.getItem('cs-pin')") is None, "senha errada não fica salva")
+    await pg.fill("#pin", "Senha_Teste1"); await pg.click("#fPin .go"); await pg.wait_for_timeout(600)
+    confere(not await pg.is_visible("#lock") and await pg.is_visible("#fBus"), "senha certa entra")
+    confere(await pg.is_visible("#sair"), "mostra o botão Sair")
     await pg.click("#origs button[data-o=PI]"); await pg.wait_for_timeout(400)
     # dois ônibus de uma vez
     await pg.fill(".ent:nth-child(1) [data-k=pref]", "11111"); await pg.fill(".ent:nth-child(1) [data-k=mot]", "Zé"); await pg.fill(".ent:nth-child(1) [data-k=guia]", "Ana")

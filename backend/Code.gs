@@ -5,8 +5,8 @@
  * (Extensões > Apps Script) e é publicado como "App da Web".
  * A página (GitHub Pages / clipboard.app.br) chama este endereço com POST.
  *
- * Propriedade do script obrigatória:
- *   PIN  → código de acesso que a equipe digita na página.
+ * Acesso: a página pede a senha da equipe. Aqui fica só o hash SHA-256 dela (o texto da senha
+ * não aparece no código). Para trocar a senha, troque HASH_SENHA pelo hash da nova.
  *
  * Veja backend/IMPLANTAR.md.
  */
@@ -14,6 +14,7 @@
 var DIAS = ["28/11", "29/11", "05/12", "06/12", "12/12", "13/12", "19/12", "20/12"];
 var ORIGENS = { INT: "", PI: "PI ", VM: "VM " }; // prefixo do nome da aba
 var PRIMEIRA = 4, ULTIMA = 35;                   // linhas dos ônibus (Nº 1 a 32)
+var HASH_SENHA = "b87045b2dbd15b1957971eaba48623d4b8e250203e02716bdb4e1e59f3c63911";
 var PLANILHA_ID = "1KEvd8ijOcpaL0L9FOM7SkhurquULVKZr_CmYVl5VXDY";
 
 function planilha_() {
@@ -28,9 +29,8 @@ function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, erro: "Pedido inválido." }); }
 
-  var pin = PropertiesService.getScriptProperties().getProperty("PIN");
-  if (!pin) return json_({ ok: false, erro: "O backend ainda não tem PIN configurado." });
-  if (String(req.pin || "") !== String(pin)) return json_({ ok: false, codigo: "pin", erro: "Código de acesso incorreto." });
+  if (!senhaOk_(req.pin)) return json_({ ok: false, codigo: "pin", erro: "Senha incorreta." });
+  if (req.acao === "entrar") return json_({ ok: true });
 
   if (!(req.origem in ORIGENS)) return json_({ ok: false, erro: "Origem desconhecida." });
   if (DIAS.indexOf(req.dia) < 0) return json_({ ok: false, erro: "Dia fora da operação." });
@@ -60,6 +60,12 @@ function aba_(req) {
 
 function ler_(req) {
   return aba_(req).getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues();
+}
+
+function senhaOk_(s) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s || ""), Utilities.Charset.UTF_8);
+  var hex = d.map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
+  return hex === HASH_SENHA;
 }
 
 function vazio_(v) { var s = String(v == null ? "" : v).trim(); return s === "" || s === "-"; }
