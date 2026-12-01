@@ -183,7 +183,8 @@ const tab=()=>org.pre+day;
 const dkey=()=>"rascunhos/"+(org.k==="INT"?"":org.k+"-")+day.replace("/","-");
 const used=r=>!blank(r.pref)||!blank(r.guia)||!blank(r.mot)||!blank(r.pax)||!blank(r.hs);
 const stats=rs=>{const u=rs.filter(used);return{saidas:u.length,ida:u.reduce((s,r)=>s+num(r.pax)+num(r.pe)+num(r.pcd),0),ret:u.reduce((s,r)=>s+num(r.pr),0),aguard:u.filter(r=>blank(r.hr)).length}};
-const toRows=v=>{const out=[];for(let i=0;i<=LAST-FIRST;i++){const r=(v||[])[i]||[];out.push({row:FIRST+i,n:r[0]||String(i+1),pref:r[1]||"",art:r[2]||"",mot:r[3]||"",guia:r[4]||"",pax:r[5]||"",pe:r[6]||"",pcd:r[7]||"",hs:r[8]||"",hr:r[9]||"",pr:r[10]||"",obs:r[11]||""})}return out};
+const isTotal=r=>/^total/i.test(String(r[4]??"").trim())||/^total/i.test(String(r[0]??"").trim());
+const toRows=v=>{const out=[];for(let i=0;i<=LAST-FIRST;i++){const r=(v||[])[i]||[];if(isTotal(r))break;out.push({row:FIRST+i,n:r[0]||String(i+1),pref:r[1]||"",art:r[2]||"",mot:r[3]||"",guia:r[4]||"",pax:r[5]||"",pe:r[6]||"",pcd:r[7]||"",hs:r[8]||"",hr:r[9]||"",pr:r[10]||"",obs:r[11]||""})}return out};
 
 /* ================= backends =================
    Cada backend oferece: ler(), saida(lista), retorno(lista), rascunho.watch(cb), rascunho.save(corpo).

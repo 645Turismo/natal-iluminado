@@ -67,14 +67,23 @@ function resumo_() {
   for (var o in ORIGENS) {
     for (var i = 0; i < DIAS.length; i++) {
       var nome = ORIGENS[o] + DIAS[i], sh = ss.getSheetByName(nome);
-      out[o + "|" + DIAS[i]] = sh ? sh.getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues() : null;
+      out[o + "|" + DIAS[i]] = sh ? linhas_(sh) : null;
     }
   }
   return out;
 }
 
+// Linhas dos ônibus de uma aba, parando antes da linha do TOTAL (nem toda aba tem 32 linhas).
+function linhas_(sh) {
+  var v = sh.getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues();
+  for (var i = 0; i < v.length; i++) {
+    if (/^total/i.test(txt_(v[i][4])) || /^total/i.test(txt_(v[i][0]))) return v.slice(0, i);
+  }
+  return v;
+}
+
 function ler_(req) {
-  return aba_(req).getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues();
+  return linhas_(aba_(req));
 }
 
 function senhaOk_(s) {
@@ -91,7 +100,7 @@ function txt_(v, max) { return String(v == null ? "" : v).trim().slice(0, max ||
 
 function saida_(req) {
   var sh = aba_(req);
-  var linhas = sh.getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues();
+  var linhas = linhas_(sh);
   var lista = Array.isArray(req.saidas) ? req.saidas : [];
   if (!lista.length) return { ok: false, erro: "Nenhuma saída enviada." };
 
@@ -128,7 +137,7 @@ function saida_(req) {
 
 function retorno_(req) {
   var sh = aba_(req);
-  var linhas = sh.getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues();
+  var linhas = linhas_(sh);
   var lista = Array.isArray(req.retornos) ? req.retornos : [];
   var feitos = [], ignorados = [];
   for (var i = 0; i < lista.length; i++) {

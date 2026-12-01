@@ -120,10 +120,10 @@ async def modo_api(b):
     await pg.click("#origs button[data-o=PI]"); await pg.wait_for_timeout(500)
     confere(await pg.text_content("#fBus") == "2", "voltar para Parada Inglesa mostra 2")
     # dados em Interlagos 28/11 para o resumo
-    srv["28/11"] = [["1","68638","N","A","B","10","","","18:00","20:00","8",""], ["2","","S","","","","","","20:05","","",""]]
+    srv["28/11"] = [["1","68638","N","A","B","10","","","18:00","20:00","8",""], ["2","","S","","","","","","20:05","","",""], ["","","","","TOTAL:","10","","","","","8"], ["","","","","","","","","","","",""]]
     await pg.click("#origs button[data-o=RES]"); await pg.wait_for_timeout(600)
     confere(not await pg.is_visible("#days") and not await pg.is_visible("#vSaida"), "Resumo esconde dias e lançamento")
-    confere(await pg.text_content("#fBus") == "4" and await pg.text_content("#fIda") == "10" and await pg.text_content("#fVolta") == "48", "Resumo soma todas as origens e dias")
+    confere(await pg.text_content("#fBus") == "4" and await pg.text_content("#fIda") == "10" and await pg.text_content("#fVolta") == "48", "Resumo soma tudo e ignora a linha TOTAL")
     txt = await pg.text_content("#resBox")
     confere("Por local" in txt and "Por dia" in txt and "Vila Matilde" in txt, "Resumo tem tabelas por local e por dia")
     await pg.screenshot(path="captura_resumo.png", full_page=True)
