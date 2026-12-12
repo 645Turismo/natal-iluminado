@@ -20,7 +20,7 @@ def confere(cond, msg):
 MOCK_CLAUDE = """
 window.__ranges=[];window.__writes=[];
 window.claude={use:async n=>{
- if(n==='mcp')return{callTool:async(s,t,i)=>{if(t==='get_values'){window.__ranges.push(i.range);return{payload:{range:i.range,values:i.range.startsWith("'PI ")?[]:%s}}}window.__writes.push(i);return{payload:{}}}};
+ if(n==='mcp')return{callTool:async(s,t,i)=>{if(t==='get_values'){window.__ranges.push(i.range);return{payload:{range:i.range,values:i.range.startsWith("'PI ")?Array.from({length:45},(_, k)=>[String(k+1)]):%s}}}window.__writes.push(i);return{payload:{}}}};
  if(n==='db'){const store={};return{doc:p=>({set:async d=>{store[p]=d},onSnapshot:(n,e)=>{setTimeout(()=>n({exists:false,metadata:{hasPendingWrites:false}}),50);return()=>{}}})}}
  return null}};
 """ % json.dumps(rows)
@@ -100,6 +100,7 @@ async def modo_api(b):
     confere(not await pg.is_visible("#lock") and await pg.is_visible("#fBus"), "senha certa entra")
     confere(await pg.is_visible("#sair"), "mostra o botão Sair")
     await pg.click("#origs button[data-o=PI]"); await pg.wait_for_timeout(400)
+    await pg.click("#days button[data-d='05/12']"); await pg.wait_for_timeout(500)
     # dois ônibus de uma vez
     await pg.fill(".ent:nth-child(1) [data-k=pref]", "11111"); await pg.fill(".ent:nth-child(1) [data-k=mot]", "Zé"); await pg.fill(".ent:nth-child(1) [data-k=guia]", "Ana")
     await pg.click("#addE")
@@ -120,10 +121,12 @@ async def modo_api(b):
     await pg.click("#origs button[data-o=PI]"); await pg.wait_for_timeout(500)
     confere(await pg.text_content("#fBus") == "2", "voltar para Parada Inglesa mostra 2")
     # dados em Interlagos 28/11 para o resumo
+    # 12/12-like: 36 ônibus em 45 posições, depois uma linha de soma sem rótulo (como na aba 06/12)
+    srv["VM 29/11"] = [[str(k+1), "7%04d" % k, "N", "M", "G", "1", "", "", "19:00", "", "", ""] for k in range(36)] + [[str(k+1)] for k in range(36, 45)] + [["", "", "", "", "", "999", "", "", "", "", "999", ""], ["", "", "", "", "TOTAL:", "999"]]
     srv["28/11"] = [["1","68638","N","A","B","10","","","18:00","20:00","8",""], ["2","","S","","","","","","20:05","","",""], ["","","","","TOTAL:","10","","","","","8"], ["","","","","","","","","","","",""]]
     await pg.click("#origs button[data-o=RES]"); await pg.wait_for_timeout(600)
     confere(not await pg.is_visible("#days") and not await pg.is_visible("#vSaida"), "Resumo esconde dias e lançamento")
-    confere(await pg.text_content("#fBus") == "4" and await pg.text_content("#fIda") == "10" and await pg.text_content("#fVolta") == "48", "Resumo soma tudo e ignora a linha TOTAL")
+    confere(await pg.text_content("#fBus") == "40" and await pg.text_content("#fIda") == "46" and await pg.text_content("#fVolta") == "48", "Resumo lê além de 32 posições e ignora TOTAL e linha de soma")
     txt = await pg.text_content("#resBox")
     confere("Por local" in txt and "Por dia" in txt and "Vila Matilde" in txt, "Resumo tem tabelas por local e por dia")
     await pg.screenshot(path="captura_resumo.png", full_page=True)

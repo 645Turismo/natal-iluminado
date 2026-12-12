@@ -13,7 +13,7 @@
 
 var DIAS = ["28/11", "29/11", "05/12", "06/12", "12/12", "13/12", "19/12", "20/12"];
 var ORIGENS = { INT: "", PI: "PI ", VM: "VM " }; // prefixo do nome da aba
-var PRIMEIRA = 4, ULTIMA = 35;                   // linhas dos ônibus (Nº 1 a 32)
+var PRIMEIRA = 4, ULTIMA = 93;                   // até 90 posições (Nº 1 a 90)
 var HASH_SENHA = "b87045b2dbd15b1957971eaba48623d4b8e250203e02716bdb4e1e59f3c63911";
 var PLANILHA_ID = "1KEvd8ijOcpaL0L9FOM7SkhurquULVKZr_CmYVl5VXDY";
 
@@ -73,11 +73,14 @@ function resumo_() {
   return out;
 }
 
-// Linhas dos ônibus de uma aba, parando antes da linha do TOTAL (nem toda aba tem 32 linhas).
+// Posições de ônibus de uma aba: linhas seguidas com número na coluna Nº, a partir da linha 4.
+// Para na primeira linha sem número (TOTAL, linha de soma ou fim), até 90 posições.
 function linhas_(sh) {
-  var v = sh.getRange(PRIMEIRA, 1, ULTIMA - PRIMEIRA + 1, 12).getDisplayValues();
+  var n = Math.min(ULTIMA, sh.getMaxRows()) - PRIMEIRA + 1;
+  if (n < 1) return [];
+  var v = sh.getRange(PRIMEIRA, 1, n, 12).getDisplayValues();
   for (var i = 0; i < v.length; i++) {
-    if (/^total/i.test(txt_(v[i][4])) || /^total/i.test(txt_(v[i][0]))) return v.slice(0, i);
+    if (!/^\d+$/.test(txt_(v[i][0]))) return v.slice(0, i);
   }
   return v;
 }
@@ -163,8 +166,8 @@ function rascunhoLer_(req) {
 
 function rascunhoSalvar_(req) {
   var r = req.rascunho || {};
-  var corpo = JSON.stringify({ saidas: Array.isArray(r.saidas) ? r.saidas.slice(0, 32) : [], ret: r.ret && typeof r.ret === "object" ? r.ret : {}, at: Date.now() });
-  if (corpo.length > 8500) return { ok: false, erro: "Rascunho grande demais." };
+  var corpo = JSON.stringify({ saidas: Array.isArray(r.saidas) ? r.saidas.slice(0, 90) : [], ret: r.ret && typeof r.ret === "object" ? r.ret : {}, at: Date.now() });
+  if (corpo.length > 9000) return { ok: false, erro: "Rascunho grande demais." };
   PropertiesService.getScriptProperties().setProperty(chave_(req), corpo);
   return { ok: true };
 }

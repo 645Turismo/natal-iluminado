@@ -163,7 +163,7 @@ const API_URL=window.CS_API_URL||"https://script.google.com/macros/s/AKfycbwDhXE
 const SHEET="1KEvd8ijOcpaL0L9FOM7SkhurquULVKZr_CmYVl5VXDY";
 const DAYS=["28/11","29/11","05/12","06/12","12/12","13/12","19/12","20/12"];
 const ORIGS=[{k:"INT",nome:"Interlagos",pre:""},{k:"PI",nome:"Parada Inglesa",pre:"PI "},{k:"VM",nome:"Vila Matilde",pre:"VM "}];
-const FIRST=4,LAST=35;
+const FIRST=4,LAST=93; /* até 90 posições */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
@@ -185,8 +185,9 @@ const tab=()=>org.pre+day;
 const dkey=()=>"rascunhos/"+(org.k==="INT"?"":org.k+"-")+day.replace("/","-");
 const used=r=>!blank(r.pref)||!blank(r.guia)||!blank(r.mot)||!blank(r.pax)||!blank(r.hs);
 const stats=rs=>{const u=rs.filter(used);return{saidas:u.length,ida:u.reduce((s,r)=>s+num(r.pax)+num(r.pe)+num(r.pcd),0),ret:u.reduce((s,r)=>s+num(r.pr),0),aguard:u.filter(r=>blank(r.hr)).length}};
-const isTotal=r=>/^total/i.test(String(r[4]??"").trim())||/^total/i.test(String(r[0]??"").trim());
-const toRows=v=>{const out=[];for(let i=0;i<=LAST-FIRST;i++){const r=(v||[])[i]||[];if(isTotal(r))break;out.push({row:FIRST+i,n:r[0]||String(i+1),pref:r[1]||"",art:r[2]||"",mot:r[3]||"",guia:r[4]||"",pax:r[5]||"",pe:r[6]||"",pcd:r[7]||"",hs:r[8]||"",hr:r[9]||"",pr:r[10]||"",obs:r[11]||""})}return out};
+/* Uma posição = linha com número na coluna Nº; para na primeira sem número (TOTAL, soma ou fim). */
+const isPos=r=>/^\d+$/.test(String(r[0]??"").trim());
+const toRows=v=>{const out=[];for(let i=0;i<=LAST-FIRST;i++){const r=(v||[])[i]||[];if(!isPos(r))break;out.push({row:FIRST+i,n:r[0]||String(i+1),pref:r[1]||"",art:r[2]||"",mot:r[3]||"",guia:r[4]||"",pax:r[5]||"",pe:r[6]||"",pcd:r[7]||"",hs:r[8]||"",hr:r[9]||"",pr:r[10]||"",obs:r[11]||""})}return out};
 
 /* ================= backends =================
    Cada backend oferece: ler(), saida(lista), retorno(lista), rascunho.watch(cb), rascunho.save(corpo).
